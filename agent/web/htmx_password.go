@@ -174,7 +174,7 @@ func (h *passwordHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.Request)
 	}
 
 	if _, ierr := h.store.Documents().CreatePassword(ctx, request); ierr != nil {
-		return abort(h.log, w, ierr)
+		return quota(h.log, w, ierr, "passwords")
 	}
 
 	// send user back to the document page (just reload)

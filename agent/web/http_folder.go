@@ -135,7 +135,7 @@ func (h *folderHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	}
 
 	if _, derr := h.store.Documents().Create(ctx, request); derr != nil {
-		return abort(h.log, w, derr)
+		return quota(h.log, w, derr, "")
 	}
 
 	// send the user to the document page (handler does not exist yet)

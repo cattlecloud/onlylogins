@@ -565,6 +565,14 @@ func (s *documentsql) CreateWeblink(ctx scope.C, request *sitecontent.CreateWebl
 	}
 	defer done()
 
+	// enforce plan document quota and the per-type item cap
+	if err := s.enf.quotas(ctx, tx, request.User); err != nil {
+		return litesql.ExecFailure, err
+	}
+	if err := s.enf.items(ctx, tx, "weblinks", request.User, request.Folder, request.Document); err != nil {
+		return litesql.ExecFailure, err
+	}
+
 	const statement = `
 	insert into weblinks (did, v)
 	select d.id, ?
@@ -738,6 +746,14 @@ func (s *documentsql) CreateUsername(ctx scope.C, request *sitecontent.CreateUse
 	}
 	defer done()
 
+	// enforce plan document quota and the per-type item cap
+	if err := s.enf.quotas(ctx, tx, request.User); err != nil {
+		return litesql.ExecFailure, err
+	}
+	if err := s.enf.items(ctx, tx, "usernames", request.User, request.Folder, request.Document); err != nil {
+		return litesql.ExecFailure, err
+	}
+
 	const statement = `
 	insert into usernames (did, v)
 	select
@@ -876,6 +892,14 @@ func (s *documentsql) CreatePassword(ctx scope.C, request *sitecontent.CreatePas
 		return litesql.TxFailure, xerr
 	}
 	defer done()
+
+	// enforce plan document quota and the per-type item cap
+	if err := s.enf.quotas(ctx, tx, request.User); err != nil {
+		return litesql.ExecFailure, err
+	}
+	if err := s.enf.items(ctx, tx, "passwords", request.User, request.Folder, request.Document); err != nil {
+		return litesql.ExecFailure, err
+	}
 
 	const statement = `
 	insert into passwords (did, v)
@@ -1185,6 +1209,14 @@ func (s *documentsql) CreateKeyval(ctx scope.C, request *sitecontent.CreateKeyva
 		return litesql.TxFailure, xerr
 	}
 	defer done()
+
+	// enforce plan document quota and the per-type item cap
+	if err := s.enf.quotas(ctx, tx, request.User); err != nil {
+		return litesql.ExecFailure, err
+	}
+	if err := s.enf.items(ctx, tx, "keyvals", request.User, request.Folder, request.Document); err != nil {
+		return litesql.ExecFailure, err
+	}
 
 	const statement = `
 	insert into keyvals (did, k, v)

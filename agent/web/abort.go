@@ -5,12 +5,14 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 
 	"cattlecloud.net/go/ulog"
 	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/htmx"
+	"cattlecloud.net/onlylogins/database"
 )
 
 var (
@@ -77,4 +79,18 @@ func problem(w http.ResponseWriter, err error) error {
 			Fields: err.Error(),
 		},
 	)
+}
+
+// quota maps a database store error to an inline message
+func quota(log *ulog.Log, w http.ResponseWriter, err error, noun string) error {
+	switch {
+	case errors.Is(err, database.ErrAccountStatus):
+		return problem(w, errors.New("your account is not in good standing"))
+	case errors.Is(err, database.ErrQuotaExceeded):
+		return problem(w, errors.New("you have reached your plan's document limit"))
+	case errors.Is(err, database.ErrItemLimit):
+		return problem(w, fmt.Errorf("this document can hold at most %d %s", database.ItemLimit, noun))
+	default:
+		return abort(log, w, err)
+	}
 }

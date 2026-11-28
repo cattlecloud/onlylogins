@@ -432,6 +432,57 @@ func TestWeblinkHTMX_Post_WrongUser_Aborts(t *testing.T) {
 	must.Eq(t, "unable to process request", w.Body.String())
 }
 
+func TestWeblinkHTMX_Post_ItemLimit(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+
+	ctx, cancel := scope.TTL(testwait)
+	t.Cleanup(cancel)
+
+	// create the document and fill it to the weblink item cap
+	list, err := store.Folders().List(ctx, mocks.Nobody)
+	must.NoError(t, err)
+	folder := list[0].Label
+	_, err = store.Documents().Create(ctx, &sitecontent.CreateDocumentRequest{
+		User: mocks.Nobody, Folder: folder, Label: "github", Slug: "github",
+	})
+	must.NoError(t, err)
+
+	for i := range database.ItemLimit {
+		u := "https://example.com/" + strconv.Itoa(i)
+		ciphertext, cerr := cypher.Cypher().Encrypt(conceal.New(u))
+		must.NoError(t, cerr)
+		_, err = store.Documents().CreateWeblink(ctx, &sitecontent.CreateWeblinkRequest{
+			User: mocks.Nobody, Folder: folder, Document: "github", URL: u, Encrypted: ciphertext,
+		})
+		must.NoError(t, err)
+	}
+
+	router, scache := newWeblinkRouter(t, store)
+	ss := session(router, scache)
+	cookie := scache.Create(mocks.Nobody, 1*time.Minute)
+
+	r := postForm(t, http.MethodPost,
+		"/internal/weblink/create/miscellaneous/github",
+		url.Values{"url": {"https://example.com/overflow"}},
+	)
+	r.AddCookie(cookie)
+	r.AddCookie(cypher.Cookie())
+
+	w := httptest.NewRecorder()
+	ss.ServeHTTP(w, r)
+
+	// the item limit violation surfaces as a friendly inline error, not a 500
+	must.Eq(t, http.StatusOK, w.Code)
+	must.StrContains(t, w.Body.String(), `<span id="error" hx-swap-oob="true">`)
+	must.StrContains(t, w.Body.String(), "this document can hold at most 100 web links")
+
+	doc := fetchDoc(t, store, mocks.Nobody, "miscellaneous", "github")
+	must.SliceLen(t, 100, doc.Weblinks)
+}
+
 // --- weblinkEntryHTMX (edit/delete flow) ---
 
 func TestWeblinkEntryHTMX_Get_RendersEditForm(t *testing.T) {

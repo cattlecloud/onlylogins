@@ -4,6 +4,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -60,6 +61,55 @@ func TestFolder_CreateDocument(t *testing.T) {
 	count, err := store.Documents().Count(t.Context())
 	must.NoError(t, err)
 	must.One(t, count)
+}
+
+func TestFolder_CreateDocument_AtDocumentLimit(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	handler := &folderHTTP{
+		log:         ulog.New("test"),
+		store:       store,
+		environment: env,
+		html:        ui.Load("folder.html"),
+	}
+
+	ctx, cancel := scope.TTL(testwait)
+	t.Cleanup(cancel)
+
+	// fill the free-plan document limit
+	for i := range 256 {
+		_, err := store.Documents().Create(ctx, &sitecontent.CreateDocumentRequest{
+			User:   mocks.Nobody,
+			Folder: "miscellaneous",
+			Label:  fmt.Sprintf("doc-%03d", i),
+			Slug:   fmt.Sprintf("doc-%03d", i),
+		})
+		must.NoError(t, err)
+	}
+
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/folders/{folder}", ss).Methods(http.MethodPost)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestPost(t, "/folders/miscellaneous", cookie, url.Values{
+		"label": {"github"},
+	})
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	// the quota violation surfaces as a friendly inline error, not a 500
+	must.Eq(t, http.StatusOK, w.Code)
+	must.StrContains(t, w.Body.String(), `<span id="error" hx-swap-oob="true">`)
+	must.StrContains(t, w.Body.String(), "you have reached your plan&#39;s document limit")
+
+	count, err := store.Documents().Count(t.Context())
+	must.NoError(t, err)
+	must.Eq(t, 256, count)
 }
 
 func TestFolder_CreateDocument_BadLabel(t *testing.T) {
