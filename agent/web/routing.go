@@ -4,7 +4,6 @@
 package web
 
 import (
-	"fmt"
 	"net/http"
 	"time"
 
@@ -23,6 +22,7 @@ import (
 	"cattlecloud.net/onlylogins/ui"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/gorilla/mux"
+	"github.com/shoenig/ignore"
 )
 
 type Application struct {
@@ -353,18 +353,22 @@ func (a *Application) Start(ctx scope.C) {
 	a.createRoutes(router)
 
 	csrf := http.NewCrossOriginProtection()
-	address := fmt.Sprintf("%s:%d", a.config.Address, a.config.Port)
 	server := &http.Server{
-		Addr:    address,
 		Handler: csrf.Handler(router),
 	}
 
+	// start the tcp or unix socket listener
+	l, lerr := a.listen(ctx, server)
+	if lerr != nil {
+		a.log.E.Fmt("unable to start listening: %v", lerr)
+		return
+	}
+	defer ignore.Close(l)
+
 	// serve http async in goroutine
 	go func() {
-		_ = server.ListenAndServe()
+		_ = server.Serve(l.listener)
 	}()
-
-	a.log.I.Fmt("http listening on %s", address)
 
 	// wait for shutdown signal
 	<-ctx.Done()

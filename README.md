@@ -273,6 +273,39 @@ to your configuration file.
 onlylogins agent -c ./hack/dev.toml
 ```
 
+#### HTTP or Unix Socket
+
+The agent serves plain HTTP over TCP on a configured address + port. This is
+suitable for local development or if combined with a service mesh proxy sharing
+a linux network namespace.
+
+```toml
+[http]
+address   = "localhost"
+port      = 3000
+advertise = "http://localhost:3000"
+```
+
+As an alternative, the agent can listen on a unix socket. The socket file is
+created with mode `0660`, so access is restricted to the agent's user and group
+on the host. This is useful when the agent runs inside a network namespace
+(where a TCP listener is not reachable) apart from the proxy, or on hosts without
+namespace support such as FreeBSD and OpenBSD. Use a reverse proxy with unix
+socket support (e.g. Caddy or Nginx) for HTTPS ingress.
+
+
+```toml
+[http]
+socket    = "/run/onlylogins/http.sock"
+advertise = "https://onlylogins.example.com"
+```
+
+`socket` and `address`/`port` are mutually exclusive; configuring both is an
+error. `advertise` is always required and must be the public URL clients use to
+reach the instance, since it is used to generate absolute links.
+
+### TPM group
+
 Note: run the agent as a dedicated service user that belongs to the `tss` group.
 `tss` stands for "tpm software stack". On a typical Linux host the TPM device
 nodes (`/dev/tpm0` and `/dev/tpmrm0`) are owned by the `tss` group, which the
