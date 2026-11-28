@@ -10,6 +10,7 @@ admins      = [2]
 [http]
 address   = "localhost"
 port      = 3000
+socket    = ""
 advertise = "http://localhost:3000"
 
 [database]
