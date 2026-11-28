@@ -123,7 +123,7 @@ func (h *keyvalHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	}
 
 	if _, ierr := h.store.Documents().CreateKeyval(ctx, request); ierr != nil {
-		return abort(h.log, w, ierr)
+		return quota(h.log, w, ierr, "key/value pairs")
 	}
 
 	// send user back to the document page (full reload)

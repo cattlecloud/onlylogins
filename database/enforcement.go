@@ -18,6 +18,13 @@ var ErrQuotaExceeded = errors.New("account quota exceeded")
 // ErrAccountStatus indicates user is not in good standing and may not create.
 var ErrAccountStatus = errors.New("account not in good standing")
 
+// ItemLimit bounds how many of a single value type (weblinks, usernames,
+// passwords, key/value pairs) may be attached to any one document.
+const ItemLimit = 100
+
+// ErrItemLimit indicates a document has reached the per-type item cap.
+var ErrItemLimit = errors.New("document item limit exceeded")
+
 func enforcements(ldb *litesql.LiteDB) *enforcement {
 	return &enforcement{
 		ldb: ldb,
@@ -76,4 +83,29 @@ func (e *enforcement) quotas(ctx scope.C, tx *sql.Tx, user users.Identity) error
 	}
 
 	return q.assert()
+}
+
+// items enforces the ItemLimit on each of usernames, weblinks, passwords, and
+// key/value pairs. table names are hardcoded in source code.
+func (e *enforcement) items(ctx scope.C, tx *sql.Tx, table string, user users.Identity, folder, document string) error {
+	statement := `
+	select count(t.id)
+	from ` + table + ` t
+	join documents d on d.id = t.did
+	join folders f on f.id = d.folders_id
+	where
+		f.users_id = ? and
+		f.slug = ? and
+		d.slug = ?`
+
+	count, err := litesql.QueryRow(ctx, tx, scanCount, statement, user, folder, document)
+	if err != nil {
+		return err
+	}
+
+	if count >= ItemLimit {
+		return ErrItemLimit
+	}
+
+	return nil
 }

@@ -117,7 +117,7 @@ func (h *usernameHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.Request)
 	request.Encrypted = ciphertext
 
 	if _, ierr := h.store.Documents().CreateUsername(ctx, request); ierr != nil {
-		return abort(h.log, w, ierr)
+		return quota(h.log, w, ierr, "usernames")
 	}
 
 	// send user back to the document page (just reload)
