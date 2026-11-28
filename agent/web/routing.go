@@ -255,6 +255,13 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:        ui.Load("export.html"),
 	})
 
+	a.handleNormal(router, &importHTTP{
+		log:         ulog.New("http/import"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("import.html"),
+	})
+
 	a.handleNormal(router, &toolsHTTP{
 		log:         ulog.New("http/tools"),
 		store:       a.store,

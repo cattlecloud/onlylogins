@@ -5,6 +5,9 @@ package sitecontent
 
 type ExportEverything struct {
 	Username string          `toml:"username"`
+	Date     string          `toml:"date,omitempty"`
+	Time     string          `toml:"time,omitempty"`
+	Timezone string          `toml:"timezone,omitempty"`
 	Folders  []*ExportFolder `toml:"folders"`
 }
 

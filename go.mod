@@ -23,7 +23,7 @@ require (
 	github.com/mileusna/useragent v1.3.5
 	github.com/shoenig/go-conceal v0.5.7
 	github.com/shoenig/ignore v0.4.0
-	github.com/shoenig/lang v0.0.8
+	github.com/shoenig/lang v0.0.9
 	github.com/shoenig/test v1.13.2
 	github.com/stripe/stripe-go/v87 v87.2.0
 	golang.org/x/crypto v0.59.0

@@ -21,16 +21,22 @@ type Tool struct {
 func Tools() []Tool {
 	return []Tool{
 		{
+			Name:        "Share",
+			Description: "Create encrypted, self-destructing secret messages with a one-time link and an expiration timer. The recipient reads the message exactly once.",
+			Path:        "/tools/share",
+			Action:      "Share a secret",
+		},
+		{
 			Name:        "Export",
 			Description: "Download a complete backup of your account, including every document's weblinks, usernames, passwords, key/value pairs, and notes, as one TOML file.",
 			Path:        "/tools/export",
 			Action:      "Export a backup",
 		},
 		{
-			Name:        "Share",
-			Description: "Create encrypted, self-destructing secret messages with a one-time link and an expiration timer. The recipient reads the message exactly once.",
-			Path:        "/tools/share",
-			Action:      "Share a secret",
+			Name:        "Import",
+			Description: "Restore a previously exported TOML backup into your account. Missing folders and documents are recreated, and you can optionally overwrite conflicts.",
+			Path:        "/tools/import",
+			Action:      "Import a backup",
 		},
 	}
 }
