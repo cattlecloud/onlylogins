@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 
+	"cattlecloud.net/go/ulog"
 	"cattlecloud.net/onlylogins/pkg/tpm"
 	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/ignore"
@@ -79,6 +80,9 @@ func resolvePassphrase(c *Config) (string, error) {
 	if c.Passphrase != "" {
 		return c.Passphrase, nil
 	}
+
+	log := ulog.New("encrypt")
+	log.I.Fmt("using tpm to unseal cypher vault")
 
 	data, err := os.ReadFile(c.Sealed)
 	if err != nil {
