@@ -1,0 +1,171 @@
+/* Backup import. */
+
+.middle.import {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.middle.import .page-head h1 {
+  font-size: clamp(1.6rem, 3vw, 1.9rem);
+  letter-spacing: -0.01em;
+}
+
+.middle.import .lede {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.middle.import .lede + .lede {
+  margin-top: 0.75rem;
+}
+
+.middle.import > .notice {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.middle.import > .notice strong {
+  color: var(--primary);
+}
+
+.middle.import > .notice p {
+  max-width: 64ch;
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.middle.import > .notice.warning {
+  background: rgba(224, 154, 58, 0.08);
+  border: 1px solid rgba(224, 154, 58, 0.35);
+  border-left: 3px solid var(--primary);
+}
+
+.middle.import > .notice.error {
+  background: rgba(229, 138, 112, 0.1);
+  border: 1px solid rgba(229, 138, 112, 0.4);
+  border-left: 3px solid var(--danger);
+}
+
+.middle.import > .notice.error strong {
+  color: var(--danger);
+}
+
+.middle.import > .notice.error p {
+  color: var(--text);
+}
+
+.middle.import > .summary .totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.middle.import > .summary .totals li {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.middle.import > .summary .totals strong {
+  color: var(--text);
+}
+
+/* a successful import surfaces as a green card, so the outcome is obvious */
+.middle.import > .summary.success {
+  background: rgba(134, 183, 149, 0.1);
+  border-color: rgba(134, 183, 149, 0.4);
+  border-left: 3px solid var(--success);
+}
+
+.middle.import > .summary.success > h2 {
+  color: var(--success);
+}
+
+/* an import that hit errors surfaces as a red card */
+.middle.import > .summary.failure {
+  background: rgba(229, 138, 112, 0.1);
+  border-color: rgba(229, 138, 112, 0.4);
+  border-left: 3px solid var(--danger);
+}
+
+.middle.import > .summary.failure > h2 {
+  color: var(--danger);
+}
+
+.middle.import > .summary .notice.warning {
+  margin-top: 1.25rem;
+}
+
+.middle.import > .summary .errors {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.middle.import > .action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.middle.import > .action > h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.import > .action p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.middle.import > .action > form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  margin: 0.25rem 0 0;
+}
+
+.middle.import > .action .file {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.middle.import > .action input[type="file"] {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.middle.import > .action .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 560px) {
+  .middle.import > .action {
+    padding: 1.25rem;
+  }
+
+  .middle.import > .action button {
+    width: 100%;
+  }
+}

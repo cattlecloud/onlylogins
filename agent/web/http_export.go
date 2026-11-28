@@ -99,9 +99,15 @@ func (h *exportHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 		return abort(h.log, w, ferr)
 	}
 
+	// capture when backup is being created
+	now := time.Now()
+
 	// inflate the object to create a toml payload
 	ee := &sitecontent.ExportEverything{
 		Username: profile.Username,
+		Date:     now.Format(time.DateOnly),
+		Time:     now.Format(time.TimeOnly),
+		Timezone: now.Location().String(),
 		Folders:  make([]*sitecontent.ExportFolder, 0, len(folders)),
 	}
 
@@ -167,7 +173,7 @@ func (h *exportHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	}
 
 	// create the filename with date
-	today := time.Now().Format(time.DateOnly)
+	today := now.Format(time.DateOnly)
 	filename := "onlylogins-" + today + ".toml"
 
 	// set content-type and content-disposition headers
