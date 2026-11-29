@@ -42,11 +42,11 @@
               Uppercase <code>A-Z</code>
             </label>
             <label class="charset">
-              <input type="checkbox" name="charset" value="digits">
+              <input type="checkbox" name="charset" value="digits" checked>
               Digits <code>0-9</code>
             </label>
             <label class="charset">
-              <input type="checkbox" name="charset" value="symbols">
+              <input type="checkbox" name="charset" value="symbols" checked>
               Symbols <code>+!@#$%^&amp;*=?~</code>
             </label>
           </div>
@@ -55,12 +55,11 @@
 
         <div class="field">
           <label class="checkbox">
-            <input type="checkbox" name="exclude" checked>
+            <input type="checkbox" name="exclude">
             <span>Exclude ambiguous characters</span>
           </label>
           <p class="field-help">
-            Leaves out <code>0 O o I l 1</code> so the password is easier to
-            read back and type somewhere else.
+            Avoids using <code>0,O,o,I,l,1</code> to improve password readability.
           </p>
         </div>
 
