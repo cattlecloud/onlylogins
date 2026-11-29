@@ -53,7 +53,8 @@ type Config struct {
 
 func (c *Config) Validate() error {
 	if c == nil {
-		return errors.New("memcache config must be set")
+		// using memcached is optional; missing section implies disabled
+		return nil
 	}
 
 	if c.IdleConnections < 1 {

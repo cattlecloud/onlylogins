@@ -102,9 +102,11 @@ just db-reset ./hack/dev.toml
 
 #### Using Memcached
 
-A [memcached](https://www.memcached.org) instance is expected to be available
-and is used for storing session state. For local development a Justfile target
-exists for convenience, and works with the `hack/dev.toml` configuration.
+A [memcached](https://www.memcached.org) instance should be made available for
+storing session state. For local development a Justfile target exists as a
+convenience, and works with the `hack/dev.toml` configuration. If the `memcached`
+configuration is not set, session state is stored only in-process and expire
+after five minutes.
 
 ```shell
 # Start a local memcached listening on /tmp/mc.sock
@@ -125,8 +127,8 @@ You can it with [Prometheus](https://prometheus.io) and present it with
 curl http://localhost:3000/api/metrics
 ```
 
-Application metrics use the `ol_` prefix. Go process metrics start with the
-`go_` prefix or `process_` prefix.
+Application metrics use the `ol_` prefix. Go application metrics start with the
+`go_` prefix and process metrics the `process_` prefix.
 
 The endpoint is unauthenticated, so if your instance is reachable from the
 internet you should restrict access.

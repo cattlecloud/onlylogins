@@ -51,13 +51,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 	mets := metrics.NewSet()
 
 	// create memcached client
-	mc := memc.New(
-		l.config.Cache.Instances,
-		memc.SetDialTimeout(l.config.Cache.DialTimeout),
-		memc.SetDefaultTTL(l.config.Cache.DefaultTTL),
-		memc.SetIdleConnections(l.config.Cache.IdleConnections),
-	)
-	mcache := memcache.New(mc, mets)
+	mcache := l.cache(mets)
 
 	// create oauth token mint
 	mint := nonces.New()
@@ -132,6 +126,24 @@ func (l *OnlyLogins) connectDB(parent scope.C) (database.Store, error) {
 	}
 
 	return db, nil
+}
+
+func (l *OnlyLogins) cache(mets *metrics.Set) memcache.Client {
+	if l.config.Cache == nil {
+		l.log.W.Fmt("memcached is disabled; sessions are volatile")
+		return memcache.Null()
+	}
+
+	// create underlying memcache
+	mc := memc.New(
+		l.config.Cache.Instances,
+		memc.SetDialTimeout(l.config.Cache.DialTimeout),
+		memc.SetDefaultTTL(l.config.Cache.DefaultTTL),
+		memc.SetIdleConnections(l.config.Cache.IdleConnections),
+	)
+
+	// use our shim with metrics, etc.
+	return memcache.New(mc, mets)
 }
 
 func (l *OnlyLogins) crons(parent scope.C, store database.Store, client payments.Client) {
