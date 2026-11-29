@@ -1,0 +1,22 @@
+{{define "middle"}}
+<div class="middle tools">
+  <section class="page-head">
+    <h1>Migrate your data</h1>
+
+    <p class="lede">
+      Move your data from another password manager into OnlyLogins. Choose a
+      source below to get started.
+    </p>
+  </section>
+
+  <section class="tool-list">
+    {{range .Section.Migrations}}
+    <article class="tool">
+      <h2>{{.Name}}</h2>
+      <p class="tool-description">{{.Description}}</p>
+      <a class="button-link" href="{{.Path}}">{{.Action}}</a>
+    </article>
+    {{end}}
+  </section>
+</div>
+{{end}}

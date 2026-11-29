@@ -44,5 +44,11 @@ func Tools() []Tool {
 			Path:        "/tools/import",
 			Action:      "Import a backup",
 		},
+		{
+			Name:        "Migrations",
+			Description: "Move your data from another password manager into OnlyLogins. Start with Bitwarden, and see what is supported before you migrate.",
+			Path:        "/tools/migrate",
+			Action:      "Migrate your data",
+		},
 	}
 }
