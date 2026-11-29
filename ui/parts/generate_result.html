@@ -1,0 +1,25 @@
+{{define "generate_result"}}
+<article class="generated" data-password="{{.Secret.Unveil}}">
+  <div class="generated-value">
+    <code class="generate-value">{{Mask .Secret.Unveil}}</code>
+    <span class="generated-actions">
+      <button type="button" class="generate-copy-btn" title="Copy"><img src="/ui/images/copy.svg" alt="Copy"></button>
+      <button type="button" class="generate-show-btn" title="Show"><img src="/ui/images/show.svg" alt="Show"></button>
+    </span>
+  </div>
+  <dl class="generated-meta">
+    <div>
+      <dt>Length</dt>
+      <dd>{{.Length}}</dd>
+    </div>
+    <div>
+      <dt>Entropy</dt>
+      <dd>{{printf "%.0f bits" .Bits}}</dd>
+    </div>
+    <div>
+      <dt>Strength</dt>
+      <dd class="strength-{{.Strength}}">{{.Strength}}</dd>
+    </div>
+  </dl>
+</article>
+{{end}}

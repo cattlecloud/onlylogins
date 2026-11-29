@@ -21,6 +21,12 @@ type Tool struct {
 func Tools() []Tool {
 	return []Tool{
 		{
+			Name:        "Generate",
+			Description: "Create a secure random password. Choose the length and the character sets used to generate a secure password.",
+			Path:        "/tools/generate",
+			Action:      "Generate a password",
+		},
+		{
 			Name:        "Share",
 			Description: "Create encrypted, self-destructing secret messages with a one-time link and an expiration timer. The recipient reads the message exactly once.",
 			Path:        "/tools/share",

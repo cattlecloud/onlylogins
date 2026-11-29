@@ -6,6 +6,8 @@
  */
 
 :root {
+  color-scheme: dark;
+
   /* Surfaces */
   --bg: #14110c;
   --surface: #1c1710;
