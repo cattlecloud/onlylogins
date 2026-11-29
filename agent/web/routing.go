@@ -262,6 +262,13 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:        ui.Load("import.html"),
 	})
 
+	a.handleNormal(router, &generateHTTP{
+		log:         ulog.New("http/tools/generate"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("generate.html"),
+	})
+
 	a.handleNormal(router, &toolsHTTP{
 		log:         ulog.New("http/tools"),
 		store:       a.store,

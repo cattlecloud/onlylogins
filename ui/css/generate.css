@@ -1,0 +1,197 @@
+/* Password generator. */
+
+.middle.generate {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.middle.generate .page-head h1 {
+  font-size: clamp(1.6rem, 3vw, 1.9rem);
+  letter-spacing: -0.01em;
+}
+
+.middle.generate .page-head .lede {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.middle.generate .generator > h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.generate .generator form > fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.middle.generate .generator input[type="number"] {
+  max-width: 10rem;
+}
+
+.middle.generate .generator .charsets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+
+.middle.generate .generator .charset,
+.middle.generate .generator .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.middle.generate .generator .charset code,
+.middle.generate .generator .checkbox code,
+.middle.generate .generator .field-help code {
+  font-size: 0.82rem;
+}
+
+.middle.generate .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Empty result placeholder */
+.middle.generate > .result:empty::before {
+  content: "Set your options and press Generate.";
+  display: block;
+  padding: 1.25rem;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* Generated result */
+.middle.generate .generated {
+  padding: 1.15rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.middle.generate .generated-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.middle.generate .generate-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.6rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.middle.generate .generated-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.middle.generate .generated-actions button {
+  min-height: 2.1rem;
+  min-width: 2.1rem;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.middle.generate .generated-actions button:hover {
+  background: var(--surface-raised);
+  border-color: var(--primary);
+}
+
+.middle.generate .generated-actions img {
+  display: block;
+  width: 1.1rem;
+  height: 1.1rem;
+  filter: invert(1);
+}
+
+.middle.generate .generated-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+}
+
+.middle.generate .generated-meta > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.middle.generate .generated-meta dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.middle.generate .generated-meta dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.middle.generate .strength-weak {
+  color: var(--danger);
+}
+
+.middle.generate .strength-fair {
+  color: var(--text-muted);
+}
+
+.middle.generate .strength-good {
+  color: var(--primary);
+}
+
+.middle.generate .strength-strong {
+  color: var(--success);
+}
+
+@media (max-width: 560px) {
+  .middle.generate .generator input[type="number"] {
+    max-width: 100%;
+  }
+
+  .middle.generate .generated-value {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .middle.generate .generated-actions {
+    justify-content: flex-end;
+  }
+}

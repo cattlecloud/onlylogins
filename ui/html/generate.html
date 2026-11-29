@@ -1,0 +1,77 @@
+{{define "middle"}}
+<div class="middle generate">
+  <section class="page-head">
+    <h1>Generate a password</h1>
+    <p class="lede">
+      Create a secure random password. Choose the length, the character sets,
+      and whether to leave out ambiguous characters.
+    </p>
+  </section>
+
+  <section class="panel generator">
+    <h2>Options</h2>
+    <form
+      hx-post="/tools/generate"
+      hx-target="#result"
+      hx-swap="innerHTML"
+    >
+      <fieldset>
+        <div class="field">
+          <label for="length">Length</label>
+          <input
+            type="number"
+            name="length"
+            id="length"
+            min="8"
+            max="128"
+            value="20"
+            inputmode="numeric"
+          >
+          <p class="field-help">Between 8 and 128 characters.</p>
+        </div>
+
+        <div class="field">
+          <span class="label">Character sets</span>
+          <div class="charsets">
+            <label class="charset">
+              <input type="checkbox" name="charset" value="lower" checked>
+              Lowercase <code>a-z</code>
+            </label>
+            <label class="charset">
+              <input type="checkbox" name="charset" value="upper" checked>
+              Uppercase <code>A-Z</code>
+            </label>
+            <label class="charset">
+              <input type="checkbox" name="charset" value="digits">
+              Digits <code>0-9</code>
+            </label>
+            <label class="charset">
+              <input type="checkbox" name="charset" value="symbols">
+              Symbols <code>+!@#$%^&amp;*=?~</code>
+            </label>
+          </div>
+          <p class="field-help">Choose at least one set to draw from.</p>
+        </div>
+
+        <div class="field">
+          <label class="checkbox">
+            <input type="checkbox" name="exclude" checked>
+            <span>Exclude ambiguous characters</span>
+          </label>
+          <p class="field-help">
+            Leaves out <code>0 O o I l 1</code> so the password is easier to
+            read back and type somewhere else.
+          </p>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" hx-disabled-elt="this">Generate</button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+
+  <section id="result" class="result" aria-live="polite"></section>
+</div>
+<script src="/ui/scripts/generate.js" defer></script>
+{{end}}

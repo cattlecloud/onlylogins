@@ -34,6 +34,12 @@ func Bits(s string) float64 {
 	return entropy * size
 }
 
+// Capacity returns the entropy in bits of a password of the given length
+// composed by drawing uniformly from a pool of the given size.
+func Capacity(pool, length int) float64 {
+	return float64(length) * math.Log2(float64(pool))
+}
+
 // Sequence return true if s contains a sequence of repeating, incrementing, or decrementing
 // characters. This prevents passwords like "abcd...", "zyxwu...", etc.
 func Sequence(s string) bool {
