@@ -7,7 +7,7 @@ require (
 	cattlecloud.net/go/babycli v0.2.3
 	cattlecloud.net/go/forms v1.1.0
 	cattlecloud.net/go/litesql v1.4.1
-	cattlecloud.net/go/memc v0.6.0
+	cattlecloud.net/go/memc v1.0.0
 	cattlecloud.net/go/scope v1.3.0
 	cattlecloud.net/go/sitemaps v1.0.2
 	cattlecloud.net/go/ulog v1.1.3
