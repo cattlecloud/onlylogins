@@ -145,6 +145,9 @@ func TestPasswordHTMX_Get_RendersForm(t *testing.T) {
 	must.StrContains(t, body, `autocomplete="off"`)
 	must.StrContains(t, body, `class="secret-generate-btn"`)
 	must.StrContains(t, body, `class="secret-toggle-btn"`)
+	must.StrContains(t, body, `id="password-input"`)
+	must.StrContains(t, body, `hx-get="/internal/password/generate/miscellaneous/github"`)
+	must.StrContains(t, body, `hx-target="#password-input"`)
 }
 
 // The document page must never contain a password field. Browsers treat any
@@ -164,6 +167,30 @@ func TestPasswordHTMX_Get_NoCredentialField(t *testing.T) {
 
 	must.Eq(t, http.StatusOK, w.Code)
 	must.StrNotContains(t, w.Body.String(), `type="password"`)
+}
+
+func TestPasswordHTMX_Get_Generate_FillsInput(t *testing.T) {
+	t.Parallel()
+
+	router, scache := newPasswordRouter(t, mockdb.Open(t))
+	ss := session(router, scache)
+	cookie := scache.Create(mocks.Nobody, 1*time.Minute)
+
+	r := requestGet(t, "/internal/password/generate/miscellaneous/github", cookie)
+	w := httptest.NewRecorder()
+	ss.ServeHTTP(w, r)
+
+	must.Eq(t, http.StatusOK, w.Code)
+
+	body := w.Body.String()
+	must.StrContains(t, body, `name="password"`)
+	must.StrContains(t, body, `id="password-input"`)
+	must.StrContains(t, body, `class="password-input secret-input"`)
+	must.StrContains(t, body, `value="`)
+	must.StrNotContains(t, body, `type="password"`)
+
+	// the generated secret must not be cached
+	must.Eq(t, "no-store", w.Header().Get("Cache-Control"))
 }
 
 func TestPasswordHTMX_Get_NoSession_Redirects(t *testing.T) {
