@@ -13,11 +13,13 @@ import (
 	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
 	"cattlecloud.net/go/urlpath"
+	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/htmx"
 	"cattlecloud.net/go/webtools/middles"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/format"
+	"cattlecloud.net/onlylogins/pkg/generate"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
@@ -73,6 +75,8 @@ func (h *passwordHTMX) get(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 	switch action {
 	case "add":
 		return h.add(w, folder, document)
+	case "generate":
+		return h.generate(w)
 	case "list":
 		return h.list(ctx, w, r, session.Identity(), folder, document)
 	default:
@@ -94,6 +98,36 @@ func (h *passwordHTMX) add(w http.ResponseWriter, folder, document string) error
 	return htmx.Write(w, &htmx.Template{
 		FS:       htmx.FS(ui.HTMX, "parts"),
 		Filename: "password_form.html",
+		Fields:   fields,
+	})
+}
+
+// generate produces a random password using the server-side generator and
+// returns the secret input fragment pre-filled with the value.
+func (h *passwordHTMX) generate(w http.ResponseWriter) error {
+	result := generate.Generate(&generate.Options{
+		Length: 20,
+		Charsets: []generate.Charset{
+			generate.CharsetLower,
+			generate.CharsetUpper,
+			generate.CharsetDigits,
+			generate.CharsetSymbols,
+		},
+		Exclude: true,
+	})
+
+	// the value is a secret; do not let it linger in any cache
+	webtools.DisableCacheControl(w)
+
+	fields := struct {
+		Password string
+	}{
+		Password: result.Secret.Unveil(),
+	}
+
+	return htmx.Write(w, &htmx.Template{
+		FS:       htmx.FS(ui.HTMX, "parts"),
+		Filename: "password_generate.html",
 		Fields:   fields,
 	})
 }
