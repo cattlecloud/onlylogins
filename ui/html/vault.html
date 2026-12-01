@@ -97,6 +97,7 @@
       {{range .Section.Members}}
       <li>
         <span class="member-name">{{.Username}}</span>
+        <span class="member-email">{{.Email}}</span>
         <span class="member-role">{{if eq .Role 1}}owner{{else}}member{{end}}</span>
         {{if and $.Section.IsOwner (ne .Username $.Section.Self)}}
         <button

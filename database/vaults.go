@@ -370,6 +370,7 @@ func (s *vaultsql) Members(ctx scope.C, user users.Identity, uid records.VaultsU
 	const statement = `
 	select
 		u.username,
+		u.email,
 		vm.roles_id
 	from vault_members vm
 	join vaults v on v.id = vm.vaults_id
@@ -386,7 +387,7 @@ func (s *vaultsql) Members(ctx scope.C, user users.Identity, uid records.VaultsU
 
 	f := func(scan litesql.ScanFunc) (*sitecontent.VaultMember, error) {
 		member := new(sitecontent.VaultMember)
-		err := scan(&member.Username, &member.Role)
+		err := scan(&member.Username, &member.Email, &member.Role)
 		return member, err
 	}
 
