@@ -24,6 +24,7 @@ type Store interface {
 	Snaps() Snaps
 	Folders() Folders
 	Documents() Documents
+	Vaults() Vaults
 	Plans() Plans
 	Shares(encrypt.Cypher) Shares
 	Stripe() Stripe

@@ -1,0 +1,619 @@
+// Copyright (c) 2026 Cattle Cloud LLC
+// SPDX-License-Identifier: AGPL-3.0
+
+package database
+
+import (
+	"fmt"
+	"time"
+
+	"cattlecloud.net/go/litesql"
+	"cattlecloud.net/go/scope"
+	"cattlecloud.net/go/ulog"
+	"cattlecloud.net/onlylogins/database/records"
+	"cattlecloud.net/onlylogins/pkg/sitecontent"
+	"cattlecloud.net/onlylogins/pkg/users"
+	"github.com/shoenig/go-conceal"
+)
+
+type Vaults interface {
+	// metrics
+	Count(scope.C) (int, error)
+
+	// vaults
+	Create(scope.C, *sitecontent.CreateVaultRequest) error
+	List(scope.C, users.Identity) ([]*sitecontent.VaultListing, error)
+	Get(scope.C, users.Identity, records.VaultsUnique) (*sitecontent.Vault, error)
+
+	// membership
+	Invite(scope.C, *sitecontent.InviteMemberRequest) error
+	Accept(scope.C, *sitecontent.AcceptInvitationRequest) error
+	Members(scope.C, users.Identity, records.VaultsUnique) ([]*sitecontent.VaultMember, error)
+	Invitations(scope.C, users.Identity) ([]*sitecontent.VaultInvitation, error)
+
+	// documents
+	CreateDocument(scope.C, *sitecontent.CreateVaultDocumentRequest) (records.VaultDocumentsAuto, error)
+	ListDocuments(scope.C, *sitecontent.ListVaultDocumentsRequest) ([]*sitecontent.VaultDocumentListing, error)
+	GetDocument(scope.C, *sitecontent.GetVaultDocumentRequest) (*sitecontent.VaultDocument, error)
+
+	// documents > passwords
+	CreatePassword(scope.C, *sitecontent.CreateVaultPasswordRequest) (records.VaultPasswordsAuto, error)
+	GetPassword(scope.C, *sitecontent.GetVaultPasswordRequest) (*sitecontent.VaultPassword, error)
+	ListPasswords(scope.C, *sitecontent.ListVaultPasswordsRequest) ([]*sitecontent.VaultPassword, error)
+	UpdatePassword(scope.C, *sitecontent.UpdateVaultPasswordRequest) error
+	DeletePassword(scope.C, *sitecontent.DeleteVaultPasswordRequest) error
+}
+
+type vaultsql struct {
+	log *ulog.Log
+	ldb *litesql.LiteDB
+}
+
+func (s *store) Vaults() Vaults {
+	return &vaultsql{
+		log: ulog.New("database/vaults"),
+		ldb: s.ldb,
+	}
+}
+
+func (s *vaultsql) Count(ctx scope.C) (int, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return 0, fmt.Errorf("unable to count vaults: %w", xerr)
+	}
+	defer done()
+
+	const statement = `select count(id) from vaults`
+
+	return litesql.QueryRow(ctx, tx, scanCount, statement)
+}
+
+func (s *vaultsql) Create(ctx scope.C, request *sitecontent.CreateVaultRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to create vault: %w", xerr)
+	}
+	defer done()
+
+	const vaultSQL = `
+	insert into vaults (uid, label)
+	values (?, ?)`
+
+	vaultID, verr := s.ldb.ExecID(ctx, tx, vaultSQL, request.UID, request.Label)
+	if verr != nil {
+		return fmt.Errorf("unable to create vault: %w", verr)
+	}
+
+	const memberSQL = `
+	insert into vault_members (vaults_id, users_id, roles_id, wrapped_key)
+	values (?, ?, ?, ?)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, memberSQL,
+		vaultID, request.Owner, records.VaultRoleOwner, request.WrappedKey.Unveil(),
+	); err != nil {
+		return fmt.Errorf("unable to create vault membership: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) List(ctx scope.C, user users.Identity) ([]*sitecontent.VaultListing, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to list vaults: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select
+		v.uid,
+		v.label,
+		vm.roles_id
+	from vaults v
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		vm.users_id = ?
+	order by v.label asc`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.VaultListing, error) {
+		listing := new(sitecontent.VaultListing)
+		err := scan(&listing.UID, &listing.Label, &listing.Role)
+		return listing, err
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement, user)
+}
+
+func (s *vaultsql) Get(ctx scope.C, user users.Identity, uid records.VaultsUnique) (*sitecontent.Vault, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get vault: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select
+		v.uid,
+		v.label,
+		vm.roles_id,
+		vm.wrapped_key,
+		v.modification
+	from vaults v
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vm.users_id = ?`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.Vault, error) {
+		vault := new(sitecontent.Vault)
+		var wrappedKey []byte
+		var modification int64
+		if err := scan(&vault.UID, &vault.Label, &vault.Role, &wrappedKey, &modification); err != nil {
+			return nil, err
+		}
+		vault.WrappedKey = conceal.NewBytes(wrappedKey)
+		vault.Modification = time.Unix(modification, 0)
+		return vault, nil
+	}
+
+	return litesql.QueryRow(ctx, tx, f, statement, uid, user)
+}
+
+func (s *vaultsql) Invite(ctx scope.C, request *sitecontent.InviteMemberRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to invite member: %w", xerr)
+	}
+	defer done()
+
+	// the inviter must be an owner of the vault
+	const statement = `
+	insert into vault_invitations (vaults_id, users_id, roles_id, wrapped_key)
+	select v.id, ?, ?, ?
+	from vaults v
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vm.users_id = ? and
+		vm.roles_id = ?`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Invitee,
+		request.Role,
+		request.WrappedKey.Unveil(),
+		request.Vault,
+		request.Inviter,
+		records.VaultRoleOwner,
+	); err != nil {
+		return fmt.Errorf("unable to invite member: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) Accept(ctx scope.C, request *sitecontent.AcceptInvitationRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to accept invitation: %w", xerr)
+	}
+	defer done()
+
+	// load the invitation, scoped to the invitee
+	const selectSQL = `
+	select vaults_id, roles_id
+	from vault_invitations
+	where
+		id = ? and
+		users_id = ?`
+
+	type invitation struct {
+		vaultID records.VaultsAuto
+		role    records.VaultRolesEnum
+	}
+
+	f := func(scan litesql.ScanFunc) (invitation, error) {
+		var inv invitation
+		err := scan(&inv.vaultID, &inv.role)
+		return inv, err
+	}
+
+	inv, qerr := litesql.QueryRow(ctx, tx, f, selectSQL, request.Invitation, request.Invitee)
+	if qerr != nil {
+		return fmt.Errorf("unable to accept invitation: %w", qerr)
+	}
+
+	const insertSQL = `
+	insert into vault_members (vaults_id, users_id, roles_id, wrapped_key)
+	values (?, ?, ?, ?)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, insertSQL,
+		inv.vaultID, request.Invitee, inv.role, request.WrappedKey.Unveil(),
+	); err != nil {
+		return fmt.Errorf("unable to accept invitation: %w", err)
+	}
+
+	const deleteSQL = `delete from vault_invitations where id = ?`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, deleteSQL, request.Invitation); err != nil {
+		return fmt.Errorf("unable to delete invitation: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) Members(ctx scope.C, user users.Identity, uid records.VaultsUnique) ([]*sitecontent.VaultMember, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to list members: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select
+		u.username,
+		vm.roles_id
+	from vault_members vm
+	join vaults v on v.id = vm.vaults_id
+	join users u on u.id = vm.users_id
+	where
+		v.uid = ? and
+		exists (
+			select 1 from vault_members self
+			where
+				self.vaults_id = v.id and
+				self.users_id = ?
+		)
+	order by u.username asc`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.VaultMember, error) {
+		member := new(sitecontent.VaultMember)
+		err := scan(&member.Username, &member.Role)
+		return member, err
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement, uid, user)
+}
+
+func (s *vaultsql) Invitations(ctx scope.C, user users.Identity) ([]*sitecontent.VaultInvitation, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to list invitations: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select
+		vi.id,
+		v.uid,
+		v.label,
+		vi.roles_id,
+		vi.wrapped_key
+	from vault_invitations vi
+	join vaults v on v.id = vi.vaults_id
+	where
+		vi.users_id = ?
+	order by vi.creation asc`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.VaultInvitation, error) {
+		inv := new(sitecontent.VaultInvitation)
+		var wrappedKey []byte
+		if err := scan(&inv.ID, &inv.Vault, &inv.Label, &inv.Role, &wrappedKey); err != nil {
+			return nil, err
+		}
+		inv.WrappedKey = conceal.NewBytes(wrappedKey)
+		return inv, nil
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement, user)
+}
+
+func (s *vaultsql) CreateDocument(ctx scope.C, request *sitecontent.CreateVaultDocumentRequest) (records.VaultDocumentsAuto, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, fmt.Errorf("unable to create document: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	insert into vault_documents (vaults_id, users_id, label, slug)
+	select v.id, ?, ?, ?
+	from vaults v
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vm.users_id = ?`
+
+	id, rerr := s.ldb.ExecID(ctx, tx, statement,
+		request.User,
+		request.Label,
+		request.Slug,
+		request.Vault,
+		request.User,
+	)
+	if rerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to create document: %w", rerr)
+	}
+
+	return records.VaultDocumentsAuto(id), tx.Commit()
+}
+
+func (s *vaultsql) ListDocuments(ctx scope.C, request *sitecontent.ListVaultDocumentsRequest) ([]*sitecontent.VaultDocumentListing, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to list documents: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select
+		vd.id,
+		vd.label,
+		vd.slug,
+		exists(select 1 from vault_passwords p where p.vdid = vd.id) as has_passwords
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vm.users_id = ?
+	order by vd.slug asc`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.VaultDocumentListing, error) {
+		listing := new(sitecontent.VaultDocumentListing)
+		var hasPasswords int
+		if err := scan(&listing.ID, &listing.Label, &listing.Slug, &hasPasswords); err != nil {
+			return nil, err
+		}
+		listing.HasPasswords = hasPasswords > 0
+		return listing, nil
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement, request.Vault, request.User)
+}
+
+func (s *vaultsql) GetDocument(ctx scope.C, request *sitecontent.GetVaultDocumentRequest) (*sitecontent.VaultDocument, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get document: %w", xerr)
+	}
+	defer done()
+
+	const docSQL = `
+	select
+		vd.id,
+		vd.label,
+		vd.slug,
+		vd.modification
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?`
+
+	type row struct {
+		ID           records.VaultDocumentsAuto
+		Label        string
+		Slug         string
+		Modification time.Time
+	}
+
+	scanDoc := func(scan litesql.ScanFunc) (row, error) {
+		var r row
+		var modification int64
+		if err := scan(&r.ID, &r.Label, &r.Slug, &modification); err != nil {
+			return r, err
+		}
+		r.Modification = time.Unix(modification, 0)
+		return r, nil
+	}
+
+	doc, derr := litesql.QueryRow(ctx, tx, scanDoc, docSQL, request.Vault, request.Document, request.User)
+	if derr != nil {
+		return nil, fmt.Errorf("unable to get document: %w", derr)
+	}
+
+	const passwordsSQL = `
+	select id, v
+	from vault_passwords
+	where vdid = ?
+	order by id asc`
+
+	scanPassword := func(scan litesql.ScanFunc) (*sitecontent.VaultPassword, error) {
+		p := new(sitecontent.VaultPassword)
+		var v []byte
+		if err := scan(&p.ID, &v); err != nil {
+			return nil, err
+		}
+		p.V = conceal.NewBytes(v)
+		return p, nil
+	}
+
+	passwords, perr := litesql.QueryRows(ctx, tx, scanPassword, passwordsSQL, doc.ID)
+	if perr != nil {
+		return nil, fmt.Errorf("unable to get passwords: %w", perr)
+	}
+
+	return &sitecontent.VaultDocument{
+		ID:           doc.ID,
+		Label:        doc.Label,
+		Slug:         doc.Slug,
+		Modification: doc.Modification,
+		Passwords:    passwords,
+	}, nil
+}
+
+func (s *vaultsql) CreatePassword(ctx scope.C, request *sitecontent.CreateVaultPasswordRequest) (records.VaultPasswordsAuto, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, fmt.Errorf("unable to create password: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	insert into vault_passwords (vdid, v)
+	select vd.id, ?
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?`
+
+	id, rerr := s.ldb.ExecID(ctx, tx, statement,
+		request.Encrypted.Unveil(),
+		request.Vault,
+		request.Document,
+		request.User,
+	)
+	if rerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to create password: %w", rerr)
+	}
+
+	return records.VaultPasswordsAuto(id), tx.Commit()
+}
+
+func (s *vaultsql) GetPassword(ctx scope.C, request *sitecontent.GetVaultPasswordRequest) (*sitecontent.VaultPassword, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get password: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select p.id, p.v
+	from vault_passwords p
+	join vault_documents vd on vd.id = p.vdid
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		p.id = ? and
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?
+	limit 1`
+
+	scanPassword := func(scan litesql.ScanFunc) (*sitecontent.VaultPassword, error) {
+		p := new(sitecontent.VaultPassword)
+		var v []byte
+		if err := scan(&p.ID, &v); err != nil {
+			return nil, err
+		}
+		p.V = conceal.NewBytes(v)
+		return p, nil
+	}
+
+	rows, perr := litesql.QueryRows(ctx, tx, scanPassword, statement,
+		request.ID, request.Vault, request.Document, request.User,
+	)
+	if perr != nil {
+		return nil, fmt.Errorf("unable to get password: %w", perr)
+	}
+	if len(rows) == 0 {
+		return nil, nil //nolint:nilnil
+	}
+	return rows[0], nil
+}
+
+func (s *vaultsql) ListPasswords(ctx scope.C, request *sitecontent.ListVaultPasswordsRequest) ([]*sitecontent.VaultPassword, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to list passwords: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select p.id, p.v
+	from vault_passwords p
+	where p.vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)
+	order by p.id asc`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.VaultPassword, error) {
+		p := new(sitecontent.VaultPassword)
+		var v []byte
+		if err := scan(&p.ID, &v); err != nil {
+			return nil, err
+		}
+		p.V = conceal.NewBytes(v)
+		return p, nil
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement, request.Vault, request.Document, request.User)
+}
+
+func (s *vaultsql) UpdatePassword(ctx scope.C, request *sitecontent.UpdateVaultPasswordRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to update password: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	update vault_passwords
+	set v = ?
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Encrypted.Unveil(),
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to update password: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) DeletePassword(ctx scope.C, request *sitecontent.DeleteVaultPasswordRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete password: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	delete from vault_passwords
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to delete password: %w", err)
+	}
+
+	return tx.Commit()
+}
