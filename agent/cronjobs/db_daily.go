@@ -43,9 +43,10 @@ func (c *DailyDBM) Start() *crons.RunMetric {
 
 	// guaranteed to be expired by these times
 	const (
-		expireStripe = 60 * 24 * time.Hour
-		expireShares = 32 * 24 * time.Hour
-		expireLogins = 7 * 24 * time.Hour
+		expireStripe  = 60 * 24 * time.Hour
+		expireShares  = 32 * 24 * time.Hour
+		expireLogins  = 7 * 24 * time.Hour
+		expireInvites = 7 * 24 * time.Hour
 	)
 
 	// expire outdated shared secrets
@@ -62,6 +63,14 @@ func (c *DailyDBM) Start() *crons.RunMetric {
 		return crons.Failure(start)
 	}
 	c.log.I.Fmt("pruned old login attempts")
+
+	// expire pending vault invitations more than a week old
+	invitations, ierr := c.store.Vaults().Prune(ctx, expireInvites)
+	if ierr != nil {
+		c.log.E.Fmt("failed to prune vault invitations: %v", ierr)
+		return crons.Failure(start)
+	}
+	c.log.I.Fmt("pruned %d old vault invitations", invitations)
 
 	// expire stripe events more than two months old
 	events, eerr := c.store.Stripe().PruneEvents(ctx, expireStripe)

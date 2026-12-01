@@ -20,6 +20,9 @@ type Vaults interface {
 	// metrics
 	Count(scope.C) (int, error)
 
+	// maintenance
+	Prune(scope.C, time.Duration) (int, error)
+
 	// vaults
 	Create(scope.C, *sitecontent.CreateVaultRequest) error
 	List(scope.C, users.Identity) ([]*sitecontent.VaultListing, error)
@@ -98,6 +101,29 @@ func (s *vaultsql) Count(ctx scope.C) (int, error) {
 	const statement = `select count(id) from vaults`
 
 	return litesql.QueryRow(ctx, tx, scanCount, statement)
+}
+
+func (s *vaultsql) Prune(ctx scope.C, age time.Duration) (int, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, xerr
+	}
+	defer done()
+
+	cutoff := time.Now().Add(-age).Unix()
+
+	const countSQL = `select count(id) from vault_invitations where creation < ?`
+	count, cerr := litesql.QueryRow(ctx, tx, scanCount, countSQL, cutoff)
+	if cerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to count invitations to prune: %w", cerr)
+	}
+
+	const deleteSQL = `delete from vault_invitations where creation < ?`
+	if err := s.ldb.Exec(ctx, tx, count, deleteSQL, cutoff); err != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to prune invitations: %w", err)
+	}
+
+	return count, tx.Commit()
 }
 
 func (s *vaultsql) Create(ctx scope.C, request *sitecontent.CreateVaultRequest) error {
