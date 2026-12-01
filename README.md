@@ -85,7 +85,7 @@ TPM:
 
 ```toml
 [vault]
-passphrase = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+passphrase = "f47ac10b-58cc-4372-a567-0e02b2c3d479"
 ```
 
 See [TPM Operations](#tpm-operations) for the production path.

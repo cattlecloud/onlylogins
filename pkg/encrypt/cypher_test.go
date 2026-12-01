@@ -28,8 +28,8 @@ func TestCypher_NewFromConfig(t *testing.T) {
 	t.Parallel()
 
 	// two cyphers built from the same passphrase must round-trip
-	a := NewFromConfig(&Config{Passphrase: "11111111-2222-3333-4444-555555555555"})
-	b := NewFromConfig(&Config{Passphrase: "11111111-2222-3333-4444-555555555555"})
+	a := NewFromConfig(&Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"})
+	b := NewFromConfig(&Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"})
 
 	original := conceal.New("a top secret hush-hush thing")
 	encrypted, err := a.Encrypt(original)
@@ -43,8 +43,8 @@ func TestCypher_NewFromConfig(t *testing.T) {
 func TestCypher_NewFromConfig_DifferentPassphrasesDoNotMatch(t *testing.T) {
 	t.Parallel()
 
-	a := NewFromConfig(&Config{Passphrase: "11111111-2222-3333-4444-555555555555"})
-	b := NewFromConfig(&Config{Passphrase: "66666666-7777-8888-9999-aaaaaaaaaaaa"})
+	a := NewFromConfig(&Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"})
+	b := NewFromConfig(&Config{Passphrase: "3c6e0b8a-9c15-42b6-8d3f-5a9e0c2d1b4f"})
 
 	original := conceal.New("a top secret hush-hush thing")
 	encrypted, err := a.Encrypt(original)
@@ -70,7 +70,7 @@ func TestCypher_ConfigValidate(t *testing.T) {
 
 	t.Run("both passphrase and sealed", func(t *testing.T) {
 		err := (&Config{
-			Passphrase: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+			Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
 			Sealed:     "/etc/onlylogins/sealed",
 		}).Validate()
 		must.Error(t, err)
@@ -104,8 +104,13 @@ func TestCypher_ConfigValidate(t *testing.T) {
 		must.Error(t, err)
 	})
 
+	t.Run("low entropy", func(t *testing.T) {
+		err := (&Config{Passphrase: "11111111-2222-3333-4444-555555555555"}).Validate()
+		must.Error(t, err)
+	})
+
 	t.Run("valid", func(t *testing.T) {
-		err := (&Config{Passphrase: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"}).Validate()
+		err := (&Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"}).Validate()
 		must.NoError(t, err)
 	})
 }
@@ -114,7 +119,11 @@ func TestValidatePassphrase(t *testing.T) {
 	t.Parallel()
 
 	t.Run("valid", func(t *testing.T) {
-		must.NoError(t, ValidatePassphrase("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"))
+		must.NoError(t, ValidatePassphrase("f47ac10b-58cc-4372-a567-0e02b2c3d479"))
+	})
+
+	t.Run("uppercase rejected", func(t *testing.T) {
+		must.Error(t, ValidatePassphrase("F47AC10B-58CC-4372-A567-0E02B2C3D479"))
 	})
 
 	t.Run("invalid", func(t *testing.T) {
@@ -123,5 +132,25 @@ func TestValidatePassphrase(t *testing.T) {
 
 	t.Run("empty", func(t *testing.T) {
 		must.Error(t, ValidatePassphrase(""))
+	})
+
+	t.Run("wrong length", func(t *testing.T) {
+		must.Error(t, ValidatePassphrase("f47ac10b-58cc-4372-a567-0e02b2c3d47"))
+	})
+
+	t.Run("non-hex characters", func(t *testing.T) {
+		must.Error(t, ValidatePassphrase("f47ac10b-58cc-4372-a567-0e02b2c3d47g"))
+	})
+
+	t.Run("wrong grouping", func(t *testing.T) {
+		must.Error(t, ValidatePassphrase("f47ac10-b58cc4-372a5-670e0-2b2c3d479"))
+	})
+
+	t.Run("low entropy", func(t *testing.T) {
+		must.Error(t, ValidatePassphrase("11111111-2222-3333-4444-555555555555"))
+	})
+
+	t.Run("all zero", func(t *testing.T) {
+		must.Error(t, ValidatePassphrase("00000000-0000-0000-0000-000000000000"))
 	})
 }

@@ -29,7 +29,7 @@ func TestValidateCryptEnvironment(t *testing.T) {
 	t.Run("local with passphrase", func(t *testing.T) {
 		c := &Config{
 			Runtime: local,
-			Cypher:  &encrypt.Config{Passphrase: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"},
+			Cypher:  &encrypt.Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"},
 		}
 		must.NoError(t, c.validateEnvironment())
 	})
@@ -45,7 +45,7 @@ func TestValidateCryptEnvironment(t *testing.T) {
 	t.Run("staging with passphrase", func(t *testing.T) {
 		c := &Config{
 			Runtime: staging,
-			Cypher:  &encrypt.Config{Passphrase: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"},
+			Cypher:  &encrypt.Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"},
 		}
 		must.Error(t, c.validateEnvironment())
 	})
@@ -61,7 +61,7 @@ func TestValidateCryptEnvironment(t *testing.T) {
 	t.Run("production with passphrase", func(t *testing.T) {
 		c := &Config{
 			Runtime: prod,
-			Cypher:  &encrypt.Config{Passphrase: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"},
+			Cypher:  &encrypt.Config{Passphrase: "f47ac10b-58cc-4372-a567-0e02b2c3d479"},
 		}
 		must.Error(t, c.validateEnvironment())
 	})
