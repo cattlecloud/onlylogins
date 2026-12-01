@@ -108,7 +108,7 @@ func TestRenameFolderHTMX_BadLabel(t *testing.T) {
 
 	must.Eq(t, http.StatusOK, w.Code)
 	body := w.Body.String()
-	must.StrContains(t, body, `<span id="error" hx-swap-oob="true">`)
+	must.StrContains(t, body, `<span id="rename-folder-error" hx-swap-oob="true">`)
 	must.StrContains(t, body, "label must contain only letters, numbers, and dashes")
 
 	// the folder is untouched

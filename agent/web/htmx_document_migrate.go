@@ -58,12 +58,12 @@ func (h *migrateDocumentHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.R
 	request := h.fields(r, session.Identity())
 
 	if err := request.Validate(); err != nil {
-		return problem(w, err)
+		return xproblem(w, err, "migrate-document-error")
 	}
 
 	if merr := h.store.Documents().Migrate(ctx, request); merr != nil {
 		if errors.Is(merr, database.ErrDocumentExists) {
-			return problem(w, database.ErrDocumentExists)
+			return xproblem(w, database.ErrDocumentExists, "migrate-document-error")
 		}
 		return abort(h.log, w, merr)
 	}

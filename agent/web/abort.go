@@ -81,6 +81,21 @@ func problem(w http.ResponseWriter, err error) error {
 	)
 }
 
+// xproblem is like problem but renders the error element with a caller-chosen
+// id, so pages with multiple forms can target their own error slot.
+func xproblem(w http.ResponseWriter, err error, id string) error {
+	// leave the form content in place
+	_ = htmx.SetNoSwap(w)
+
+	// set the active error message; out of bounds update
+	return htmx.Write(w,
+		&htmx.Component{
+			HTML:   `<span id="` + id + `" hx-swap-oob="true">{{.}}</span>`,
+			Fields: err.Error(),
+		},
+	)
+}
+
 // quota maps a database store error to an inline message
 func quota(log *ulog.Log, w http.ResponseWriter, err error, noun string) error {
 	switch {

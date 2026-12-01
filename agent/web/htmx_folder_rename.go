@@ -58,12 +58,12 @@ func (h *renameFolderHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.Requ
 	request := h.fields(r, session.Identity())
 
 	if err := request.Validate(); err != nil {
-		return problem(w, err)
+		return xproblem(w, err, "rename-folder-error")
 	}
 
 	if rerr := h.store.Folders().Rename(ctx, request); rerr != nil {
 		if errors.Is(rerr, database.ErrFolderExists) {
-			return problem(w, database.ErrFolderExists)
+			return xproblem(w, database.ErrFolderExists, "rename-folder-error")
 		}
 		return abort(h.log, w, rerr)
 	}
