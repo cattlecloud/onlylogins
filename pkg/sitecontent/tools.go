@@ -27,10 +27,10 @@ func Tools() []Tool {
 			Action:      "Generate a password",
 		},
 		{
-			Name:        "Share",
+			Name:        "Send",
 			Description: "Create encrypted, self-destructing secret messages with a one-time link and an expiration timer. The recipient reads the message exactly once.",
-			Path:        "/tools/share",
-			Action:      "Share a secret",
+			Path:        "/tools/send",
+			Action:      "Send a secret",
 		},
 		{
 			Name:        "Export",

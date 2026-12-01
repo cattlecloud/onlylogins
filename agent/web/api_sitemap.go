@@ -100,7 +100,7 @@ func (h *sitemapAPI) create(_ scope.C) (sitemaps.Site, error) {
 	})
 
 	urls = append(urls, &sitemaps.URL{
-		Location:  h.url("/tools/share"),
+		Location:  h.url("/tools/send"),
 		Modified:  today,
 		Frequency: sitemaps.Monthly,
 		Priority:  sitemaps.Normal,

@@ -63,7 +63,7 @@
 }
 
 .middle.share > .list:empty::before {
-  content: "No shared links yet. Create one above to get started.";
+  content: "No sent links yet. Create one above to get started.";
   display: block;
   padding: 1.25rem;
   color: var(--text-muted);

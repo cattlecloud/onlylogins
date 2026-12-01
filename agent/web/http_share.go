@@ -34,7 +34,7 @@ type shareHTTP struct {
 }
 
 func (h *shareHTTP) Path() string {
-	return "/tools/share"
+	return "/tools/send"
 }
 
 func (h *shareHTTP) Methods() []string {
@@ -70,7 +70,7 @@ func (h *shareHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) err
 	}
 
 	head := &pages.Head{
-		Title:       format.PageTitle("Share"),
+		Title:       format.PageTitle("Send"),
 		Styles:      []string{"share.css"},
 		Canonical:   h.environment.Canonical("%s", h.Path()),
 		Description: h.description(),
@@ -158,7 +158,7 @@ func getTTL(seconds int) time.Duration {
 
 func (h *shareHTTP) description() string {
 	const text = `
-	Create encrypted, self-destructing secret messages with Share on OnlyLogins.
-	Set expiration timers and share sensitive information securely with a one-time link.`
+	Create encrypted, self-destructing secret messages with Send on OnlyLogins.
+	Set expiration timers and send sensitive information securely with a one-time link.`
 	return format.PageDescription(text)
 }

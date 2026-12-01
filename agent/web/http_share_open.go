@@ -100,7 +100,7 @@ func (h *shareOpenHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request)
 	}
 
 	head := &pages.Head{
-		Title:       format.PageTitle("Open Share"),
+		Title:       format.PageTitle("Open Message"),
 		Styles:      []string{"share_open.css"},
 		NoIndex:     true,
 		Description: h.description(),
@@ -127,7 +127,7 @@ func (h *shareOpenHTTP) getUID(r *http.Request) records.SharesUnique {
 
 func (h *shareOpenHTTP) description() string {
 	const text = `
-	Open a secure, encrypted Share message on OnlyLogins. Read a one-time
+	Open a secure, encrypted message on OnlyLogins. Read a one-time
 	secret before it self-destructs. No account needed to view.`
 	return format.PageDescription(text)
 }

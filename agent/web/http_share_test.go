@@ -20,7 +20,7 @@ import (
 	"github.com/shoenig/test/must"
 )
 
-// makeShareMux wires both the /tools/share and /open/{uid} endpoints into
+// makeShareMux wires both the /tools/send and /open/{uid} endpoints into
 // a fresh mux router with a session cache ready for creating test cookies.
 func makeShareMux(t *testing.T, store database.Store, cypher mocks.TestCypher) (*mux.Router, *mocks.Sessions) {
 	t.Helper()
@@ -58,7 +58,7 @@ func TestShare_ServeHTTP_GET(t *testing.T) {
 	router, scache := makeShareMux(t, mockdb.Open(t), mocks.NewTestCypher())
 	ss := session(router, scache)
 
-	r := requestGet(t, "/tools/share", nil)
+	r := requestGet(t, "/tools/send", nil)
 	w := httptest.NewRecorder()
 	ss.ServeHTTP(w, r)
 
@@ -66,7 +66,7 @@ func TestShare_ServeHTTP_GET(t *testing.T) {
 	must.Eq(t, http.StatusOK, w.Code)
 	must.StrContains(t, body, `<div class="middle share">`)
 	// logged-out viewers should see the landing block, not the form
-	must.StrContains(t, body, "Log in to start sharing")
+	must.StrContains(t, body, "Log in to start sending")
 }
 
 func TestShare_ServeHTTP_GET_logged_in(t *testing.T) {
@@ -77,7 +77,7 @@ func TestShare_ServeHTTP_GET_logged_in(t *testing.T) {
 	ss := session(router, scache)
 
 	cookie := scache.Create(mocks.Nobody, 1*time.Minute)
-	r := requestGet(t, "/tools/share", cookie)
+	r := requestGet(t, "/tools/send", cookie)
 	w := httptest.NewRecorder()
 	ss.ServeHTTP(w, r)
 
@@ -85,7 +85,7 @@ func TestShare_ServeHTTP_GET_logged_in(t *testing.T) {
 	must.Eq(t, http.StatusOK, w.Code)
 	must.StrContains(t, body, `<div class="middle share">`)
 	must.StrContains(t, body, "Create link to a secret message")
-	must.StrContains(t, body, `hx-put="/tools/share"`)
+	must.StrContains(t, body, `hx-put="/tools/send"`)
 }
 
 func TestShare_ServeHTTP_PUT_not_logged_in(t *testing.T) {
@@ -95,7 +95,7 @@ func TestShare_ServeHTTP_PUT_not_logged_in(t *testing.T) {
 	ss := session(router, scache)
 
 	r, rerr := http.NewRequestWithContext(t.Context(), http.MethodPut,
-		"/tools/share?content=secretvalue&ttl=900", nil)
+		"/tools/send?content=secretvalue&ttl=900", nil)
 	must.NoError(t, rerr)
 	_ = r.ParseForm()
 
@@ -117,7 +117,7 @@ func TestShare_ServeHTTP_PUT(t *testing.T) {
 	cookie := scache.Create(userID, 1*time.Minute)
 
 	r, rerr := http.NewRequestWithContext(t.Context(), http.MethodPut,
-		"/tools/share?content=secretvalue&ttl=900", nil)
+		"/tools/send?content=secretvalue&ttl=900", nil)
 	must.NoError(t, rerr)
 	r.AddCookie(cookie)
 	_ = r.ParseForm()
@@ -140,7 +140,7 @@ func TestShare_ServeHTTP_PUT_empty_content(t *testing.T) {
 	cookie := scache.Create(mocks.Nobody, 1*time.Minute)
 
 	r, rerr := http.NewRequestWithContext(t.Context(), http.MethodPut,
-		"/tools/share?ttl=900&content=", nil)
+		"/tools/send?ttl=900&content=", nil)
 	must.NoError(t, rerr)
 	r.AddCookie(cookie)
 	_ = r.ParseForm()
@@ -164,7 +164,7 @@ func TestShare_ServeHTTP_PUT_content_too_long(t *testing.T) {
 	longContent := strings.Repeat("x", 8001)
 
 	r, rerr := http.NewRequestWithContext(t.Context(), http.MethodPut,
-		"/tools/share?content="+string(longContent)+"&ttl=900", nil)
+		"/tools/send?content="+string(longContent)+"&ttl=900", nil)
 	must.NoError(t, rerr)
 	r.AddCookie(cookie)
 	_ = r.ParseForm()

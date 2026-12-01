@@ -110,7 +110,7 @@ func TestShareOpen_ServeHTTP_not_found(t *testing.T) {
 	ss.ServeHTTP(w, r)
 
 	must.Eq(t, http.StatusOK, w.Code) // render the missing-share page, not 404
-	must.StrContains(t, w.Body.String(), "This share does not exist.")
+	must.StrContains(t, w.Body.String(), "This message does not exist.")
 }
 
 func TestShareOpen_ServeHTTP_already_consumed(t *testing.T) {
@@ -131,7 +131,7 @@ func TestShareOpen_ServeHTTP_already_consumed(t *testing.T) {
 	w2 := httptest.NewRecorder()
 	ss.ServeHTTP(w2, r2)
 	must.Eq(t, http.StatusOK, w2.Code)
-	must.StrContains(t, w2.Body.String(), "This share does not exist.")
+	must.StrContains(t, w2.Body.String(), "This message does not exist.")
 }
 
 func TestShareOpen_ServeHTTP_expired(t *testing.T) {
@@ -162,5 +162,5 @@ func TestShareOpen_ServeHTTP_expired(t *testing.T) {
 	ss.ServeHTTP(w, r)
 
 	must.Eq(t, http.StatusOK, w.Code)
-	must.StrContains(t, w.Body.String(), "This share does not exist.")
+	must.StrContains(t, w.Body.String(), "This message does not exist.")
 }
