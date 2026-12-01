@@ -217,6 +217,26 @@
       <details>
         <summary>Danger Zone</summary>
         <div class="danger-zone-body">
+          <form
+            class="document-rename-form"
+            hx-post="/internal/vault/document/rename/{{.Section.Vault.UID}}/{{.Section.Document.Slug}}"
+          >
+            <label for="document-rename-label">Rename document</label>
+            <input
+              type="text"
+              id="document-rename-label"
+              name="label"
+              value="{{.Section.Document.Label}}"
+              pattern="[\p{L}\p{M}0-9\s-]+"
+              title="letters (including accented), numbers, spaces, and dashes"
+              autocomplete="off"
+              required>
+            <div class="form-actions">
+              <button type="submit" class="danger-zone-rename-btn">Rename</button>
+            </div>
+            <span id="error"></span>
+          </form>
+
           <p>
             Deleting <strong>{{.Section.Document.Label}}</strong> will permanently
             remove this document and every username, password, key/value pair,

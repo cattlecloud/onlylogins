@@ -339,6 +339,44 @@ func (r *DeleteVaultDocumentRequest) Validate() error {
 	return nil
 }
 
+// RenameVaultDocumentRequest carries the values needed to rename a document in
+// a vault.
+type RenameVaultDocumentRequest struct {
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+	Label    string
+	NewSlug  string
+}
+
+func (r *RenameVaultDocumentRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	if !ValidateName(r.Label) {
+		return errors.New("document must contain at least one letter or number")
+	}
+
+	if !ValidateSlug(r.NewSlug) {
+		return errors.New("document must contain at least one letter or number")
+	}
+
+	return nil
+}
+
 // VaultDocument describes a single vault document and its contents.
 type VaultDocument struct {
 	ID           records.VaultDocumentsAuto
