@@ -151,6 +151,25 @@
     <details>
       <summary>Danger Zone</summary>
       <div class="danger-zone-body">
+        <form hx-post="/internal/vault/rename/{{.Section.Vault.UID}}">
+          <div class="field">
+            <label for="vault-rename-label">Rename vault</label>
+            <input
+              type="text"
+              id="vault-rename-label"
+              name="label"
+              value="{{.Section.Vault.Label}}"
+              pattern="[\p{L}\p{M}0-9\s-]+"
+              title="letters (including accented), numbers, spaces, and dashes"
+              autocomplete="off"
+              required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="danger-zone-rename-btn">Rename</button>
+          </div>
+          <span id="error"></span>
+        </form>
+
         <p>
           Deleting <strong>{{.Section.Vault.Label}}</strong> will permanently
           remove this vault and every document it contains, including all

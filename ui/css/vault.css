@@ -376,6 +376,13 @@
   font-weight: 600;
 }
 
+.middle.vault .danger-zone-body form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-width: 24rem;
+}
+
 @media (max-width: 560px) {
   .middle.vault > .members,
   .middle.vault > .documents {

@@ -85,6 +85,33 @@ func (r *DeleteVaultRequest) Validate() error {
 	return nil
 }
 
+// RenameVaultRequest carries the values needed to rename a vault.
+type RenameVaultRequest struct {
+	Vault records.VaultsUnique
+	Owner users.Identity
+	Label string
+}
+
+func (r *RenameVaultRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+
+	if r.Owner <= 0 {
+		return errors.New("owner must be set")
+	}
+
+	if !ValidateName(r.Label) {
+		return errors.New("label must contain at least one letter or number")
+	}
+
+	return nil
+}
+
 // RemoveMemberRequest carries the values needed to remove a member from a vault.
 type RemoveMemberRequest struct {
 	Vault  records.VaultsUnique
