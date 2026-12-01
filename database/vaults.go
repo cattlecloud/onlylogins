@@ -38,6 +38,7 @@ type Vaults interface {
 	CreateDocument(scope.C, *sitecontent.CreateVaultDocumentRequest) (records.VaultDocumentsAuto, error)
 	ListDocuments(scope.C, *sitecontent.ListVaultDocumentsRequest) ([]*sitecontent.VaultDocumentListing, error)
 	GetDocument(scope.C, *sitecontent.GetVaultDocumentRequest) (*sitecontent.VaultDocument, error)
+	RenameDocument(scope.C, *sitecontent.RenameVaultDocumentRequest) error
 	DeleteDocument(scope.C, *sitecontent.DeleteVaultDocumentRequest) error
 
 	// documents > passwords
@@ -673,6 +674,82 @@ func (s *vaultsql) GetDocument(ctx scope.C, request *sitecontent.GetVaultDocumen
 		Keyvals:      keyvals,
 		Note:         note,
 	}, nil
+}
+
+func (s *vaultsql) RenameDocument(ctx scope.C, request *sitecontent.RenameVaultDocumentRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to rename document: %w", xerr)
+	}
+	defer done()
+
+	// locate the document to rename, enforcing membership via a join
+	const locateSQL = `
+	select vd.id, vd.vaults_id
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?
+	limit 1`
+
+	type doc struct {
+		ID       records.VaultDocumentsAuto
+		VaultsID records.VaultsAuto
+	}
+
+	find := func(scan litesql.ScanFunc) (doc, error) {
+		var loc doc
+		err := scan(&loc.ID, &loc.VaultsID)
+		return loc, err
+	}
+
+	loc, ferr := litesql.QueryRow(ctx, tx, find, locateSQL,
+		request.Vault, request.Document, request.User,
+	)
+	if ferr != nil {
+		return fmt.Errorf("unable to rename document: %w", ferr)
+	}
+
+	// refuse to rename onto an existing document in the same vault
+	const conflictSQL = `
+	select count(id)
+	from vault_documents
+	where
+		vaults_id = ? and
+		(label = ? or slug = ?) and
+		id != ?`
+
+	count, cerr := litesql.QueryRow(ctx, tx, scanCount, conflictSQL,
+		loc.VaultsID, request.Label, request.NewSlug, loc.ID,
+	)
+	if cerr != nil {
+		return fmt.Errorf("unable to rename document: %w", cerr)
+	}
+
+	if count > 0 {
+		return fmt.Errorf("unable to rename document: %w", ErrDocumentExists)
+	}
+
+	const updateSQL = `
+	update vault_documents
+	set
+		label = ?,
+		slug = ?,
+		modification = unixepoch('now')
+	where id = ?`
+
+	if rerr := s.ldb.Exec(ctx, tx, litesql.ExpectOne, updateSQL,
+		request.Label,
+		request.NewSlug,
+		loc.ID,
+	); rerr != nil {
+		return fmt.Errorf("unable to rename document: %w", rerr)
+	}
+
+	return tx.Commit()
 }
 
 func (s *vaultsql) DeleteDocument(ctx scope.C, request *sitecontent.DeleteVaultDocumentRequest) error {

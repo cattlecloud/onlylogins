@@ -369,6 +369,11 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store: a.store,
 	})
 
+	a.handleComponent(router, &renameVaultDocumentHTMX{
+		log:   ulog.New("htmx/vault/document/rename"),
+		store: a.store,
+	})
+
 	a.handleNormal(router, &patreonHTTP{
 		log:         ulog.New("http/patreon"),
 		store:       a.store,

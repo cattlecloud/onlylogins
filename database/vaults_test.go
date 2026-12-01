@@ -467,12 +467,98 @@ func TestVaults_Rename(t *testing.T) {
 	must.Eq(t, "Household", vault.Label)
 }
 
+func TestVaults_RenameDocument(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+	server := mocks.NewTestCypher()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	member, memberKey := insertPassphraseUser(t, ctx, db, "member", "member-passphrase-123")
+	stranger, _ := insertPassphraseUser(t, ctx, db, "stranger", "stranger-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+	memberCypher := encrypt.New(memberKey)
+
+	// owner creates a vault and a document, then invites the member
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	_, derr := v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "Bank",
+		Slug:  "bank",
+	})
+	must.NoError(t, derr)
+
+	serverWrapped, werr := encrypt.Wrap(vk, server.Cypher())
+	must.NoError(t, werr)
+	must.NoError(t, v.Invite(ctx, &sitecontent.InviteMemberRequest{
+		Vault:      uid,
+		Inviter:    owner,
+		Invitee:    member,
+		Role:       records.VaultRoleMember,
+		WrappedKey: serverWrapped,
+	}))
+	invitations, ierr := v.Invitations(ctx, member)
+	must.NoError(t, ierr)
+	acceptedVK, aerr := encrypt.Unwrap(invitations[0].WrappedKey, server.Cypher())
+	must.NoError(t, aerr)
+	memberWrapped, werr := encrypt.Wrap(acceptedVK, memberCypher)
+	must.NoError(t, werr)
+	must.NoError(t, v.Accept(ctx, &sitecontent.AcceptInvitationRequest{
+		Invitation: invitations[0].ID,
+		Invitee:    member,
+		WrappedKey: memberWrapped,
+	}))
+
+	// a non-member cannot rename the document
+	rerr := v.RenameDocument(ctx, &sitecontent.RenameVaultDocumentRequest{
+		User: stranger, Vault: uid, Document: "bank", Label: "Hacked", NewSlug: "hacked",
+	})
+	must.Error(t, rerr)
+
+	// the member renames the document
+	must.NoError(t, v.RenameDocument(ctx, &sitecontent.RenameVaultDocumentRequest{
+		User: member, Vault: uid, Document: "bank", Label: "Banking", NewSlug: "banking",
+	}))
+
+	doc, gerr := v.GetDocument(ctx, &sitecontent.GetVaultDocumentRequest{
+		User: owner, Vault: uid, Document: "banking",
+	})
+	must.NoError(t, gerr)
+	must.Eq(t, "Banking", doc.Label)
+
+	// create a second document and try to rename onto it -> conflict
+	_, derr = v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "Savings",
+		Slug:  "savings",
+	})
+	must.NoError(t, derr)
+
+	rerr = v.RenameDocument(ctx, &sitecontent.RenameVaultDocumentRequest{
+		User: owner, Vault: uid, Document: "banking", Label: "Savings", NewSlug: "savings",
+	})
+	must.ErrorIs(t, rerr, ErrDocumentExists)
+}
+
 func TestVaults_Lifecycle(t *testing.T) {
 	t.Parallel()
 
 	db, ctx := openTestDB(t)
 	server := mocks.NewTestCypher()
-
 	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
 	member, memberKey := insertPassphraseUser(t, ctx, db, "member", "member-passphrase-123")
 	ownerCypher := encrypt.New(ownerKey)

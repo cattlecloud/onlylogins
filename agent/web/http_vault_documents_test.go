@@ -192,3 +192,41 @@ func TestVaultDocuments_Create_AtDocumentLimit(t *testing.T) {
 	must.StrContains(t, w.Body.String(), `<span id="error" hx-swap-oob="true">`)
 	must.StrContains(t, w.Body.String(), "you have reached your plan&#39;s document limit")
 }
+
+func TestVaultDocument_Rename(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+	createVaultDocument(t, store, uid, "Bank", "bank")
+
+	handler := &renameVaultDocumentHTMX{
+		log:   ulog.New("test"),
+		store: store,
+	}
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/internal/vault/document/rename/{vault}/{document}", ss).Methods(http.MethodPost)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestPost(t, "/internal/vault/document/rename/"+string(uid)+"/bank", cookie, url.Values{
+		"label": {"Banking"},
+	})
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	must.Eq(t, http.StatusFound, w.Code)
+	must.Eq(t, "/vaults/"+string(uid)+"/documents/banking", w.Header().Get("HX-Redirect"))
+
+	doc, err := store.Vaults().GetDocument(t.Context(), &sitecontent.GetVaultDocumentRequest{
+		User:     mocks.Nobody,
+		Vault:    uid,
+		Document: "banking",
+	})
+	must.NoError(t, err)
+	must.Eq(t, "Banking", doc.Label)
+}
