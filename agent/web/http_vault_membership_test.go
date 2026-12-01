@@ -60,6 +60,36 @@ func TestVault_InviteMember(t *testing.T) {
 	must.Eq(t, records.VaultRoleMember, invitations[0].Role)
 }
 
+func TestVault_Invite_UnknownUser(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	handler := newVaultHandler(t, store, cypher.Cypher())
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}", ss).Methods(http.MethodPost)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestPost(t, "/vaults/"+string(uid), cookie, url.Values{
+		"username": {"does-not-exist"},
+		"role":     {"2"},
+	})
+	request.AddCookie(cypher.Cookie())
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	// the error is targeted at the invite form's own error slot
+	must.Eq(t, http.StatusOK, w.Code)
+	must.StrContains(t, w.Body.String(), `<span id="invite-error" hx-swap-oob="true">`)
+	must.StrContains(t, w.Body.String(), "no user with that username")
+}
+
 func TestVault_AcceptInvitation(t *testing.T) {
 	t.Parallel()
 

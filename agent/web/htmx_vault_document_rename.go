@@ -58,12 +58,12 @@ func (h *renameVaultDocumentHTMX) post(ctx scope.C, w http.ResponseWriter, r *ht
 	request := h.fields(r, session.Identity())
 
 	if err := request.Validate(); err != nil {
-		return problem(w, err)
+		return xproblem(w, err, "rename-document-error")
 	}
 
 	if rerr := h.store.Vaults().RenameDocument(ctx, request); rerr != nil {
 		if errors.Is(rerr, database.ErrDocumentExists) {
-			return problem(w, database.ErrDocumentExists)
+			return xproblem(w, database.ErrDocumentExists, "rename-document-error")
 		}
 		return abort(h.log, w, rerr)
 	}

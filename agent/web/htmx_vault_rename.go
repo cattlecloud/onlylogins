@@ -57,7 +57,7 @@ func (h *renameVaultHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.Reque
 	request := h.fields(r, session.Identity())
 
 	if err := request.Validate(); err != nil {
-		return problem(w, err)
+		return xproblem(w, err, "rename-vault-error")
 	}
 
 	if rerr := h.store.Vaults().Rename(ctx, request); rerr != nil {

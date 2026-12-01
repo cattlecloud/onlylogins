@@ -169,7 +169,7 @@ func (h *vaultHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) er
 	invitee, rerr := h.store.Users().Resolve(ctx, username)
 	if rerr != nil {
 		if errors.Is(rerr, database.ErrUserNotFound) {
-			return problem(w, errors.New("no user with that username"))
+			return xproblem(w, errors.New("no user with that username"), "invite-error")
 		}
 		return abort(h.log, w, rerr)
 	}
@@ -197,7 +197,7 @@ func (h *vaultHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) er
 	}
 
 	if err := request.Validate(); err != nil {
-		return problem(w, err)
+		return xproblem(w, err, "invite-error")
 	}
 
 	if ierr := h.store.Vaults().Invite(ctx, request); ierr != nil {
