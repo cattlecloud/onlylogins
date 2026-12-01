@@ -42,7 +42,7 @@ schedule = "0 3 * * *"
 schedule = "15 * * * *"
 
 [vault]
-passphrase = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+passphrase = "f47ac10b-58cc-4372-a567-0e02b2c3d479"
 
 [stripe]
 secret_key         = ""

@@ -7,7 +7,6 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
-	"crypto/sha256"
 	"fmt"
 	"io"
 	"os"
@@ -17,6 +16,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/tpm"
 	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/ignore"
+	"golang.org/x/crypto/argon2"
 )
 
 type Cypher interface {
@@ -47,11 +47,9 @@ func New(key *conceal.Bytes) Cypher {
 //
 // When c.Passphrase is set (local development) it is used directly. Otherwise
 // the passphrase is unsealed from the TPM at c.Device using the blob at
-// c.Sealed. The 32-byte AES-GCM key is the SHA-256 of a fixed
-// domain-separation string concatenated with the passphrase. This
-// intentionally avoids Argon2id (which is used for per-user keys via
-// DeriveKey) because the passphrase is not subject to slow brute force from
-// the operator.
+// c.Sealed. The 32-byte AES-GCM key is derived from the passphrase using
+// Argon2id (with the same parameters as per-user keys via DeriveKey), keyed
+// with a fixed domain-separation salt.
 //
 // If the passphrase cannot be resolved, the process exits with a non-zero
 // code.
@@ -64,21 +62,30 @@ func NewFromConfig(c *Config) Cypher {
 	return newFromPassphrase(passphrase)
 }
 
-// newFromPassphrase derives the cypher key from passphrase.
+// vaultSalt is the fixed domain-separation salt used when deriving the
+// server-wide cypher key from the vault passphrase.
+const vaultSalt = "onlylogins-vault-salt"
+
+// newFromPassphrase derives the cypher key from passphrase using Argon2id.
 func newFromPassphrase(passphrase string) Cypher {
-	// NOTE: the salt string is frozen; changing it would invalidate the
-	// ciphertext of every share link already in the wild
-	sum := sha256.Sum256([]byte("onlylogins-vault-salt+" + passphrase))
-	var key [32]byte
-	copy(key[:], sum[:])
-	return &cypher{key: key}
+	key := argon2.IDKey(
+		[]byte(passphrase),
+		[]byte(vaultSalt),
+		argonTime,
+		argonMemory,
+		argonThreads,
+		keyLength,
+	)
+	var k [32]byte
+	copy(k[:], key)
+	return &cypher{key: k}
 }
 
 // resolvePassphrase returns the cypher passphrase from c, either directly or by
 // unsealing it from the TPM.
 func resolvePassphrase(c *Config) (string, error) {
 	if c.Passphrase != "" {
-		return c.Passphrase, nil
+		return c.Passphrase, ValidatePassphrase(c.Passphrase)
 	}
 
 	log := ulog.New("encrypt")

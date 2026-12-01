@@ -6,17 +6,25 @@ package encrypt
 import (
 	"errors"
 	"regexp"
+
+	"cattlecloud.net/onlylogins/pkg/entropy"
 )
 
-// globalPassphraseRe matches a uuid4(ish) string, where we ignore version bits
-var globalPassphraseRe = regexp.MustCompile(`^[[:xdigit:]-]{36}$`)
+// vaultPassphraseRe matches a uuid-shaped passphrase (version bits ignored)
+var vaultPassphraseRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+
+// minVaultEntropyBits is the Shannon entropy floor for the vault passphrase
+//
+// A uniformly random uuid is expected to measure at least ~104 bits with the
+// entropy package; 100 bits rejects degenerate values (e.g. "0000-...")"
+const minVaultEntropyBits = 100.0
 
 // Config is the configuration for the server-wide Cypher used to encrypt
 // features whose ciphertext is meant to be readable by anyone (e.g. share
 // links received by a third party).
 //
-// The Passphrase is hashed (with a fixed domain-separation string) to derive
-// the 32-byte AES-GCM key stored in the Cypher.
+// The Passphrase is fed through Argon2id (with a fixed domain-separation salt)
+// to derive the 32-byte AES-GCM key stored in the Cypher.
 type Config struct {
 	// Passphrase is the plaintext passphrase, suitable only for local
 	// development. It is mutually exclusive with Sealed.
@@ -31,11 +39,19 @@ type Config struct {
 	Device string `toml:"device"`
 }
 
-// ValidatePassphrase reports whether passphrase matches the required format.
+// ValidatePassphrase reports whether passphrase is a suitable vault passphrase.
+//
+// The passphrase must have the quasi-uuid4 shape and must carry at least
+// minVaultEntropyBits of Shannon entropy.
 func ValidatePassphrase(passphrase string) error {
-	if !globalPassphraseRe.MatchString(passphrase) {
+	if !vaultPassphraseRe.MatchString(passphrase) {
 		return errors.New("vault passphrase must be in quasi-uuid4 format")
 	}
+
+	if entropy.Bits(passphrase) < minVaultEntropyBits {
+		return errors.New("vault passphrase is not random enough")
+	}
+
 	return nil
 }
 
