@@ -461,16 +461,9 @@ begin
     values (new.users_id);
 end;
 
--- 2026-12-01: remove the bogus table; attempts to log in as a nonexistent
--- username are now tracked with the ol_logins_bogus_total metrics counter.
-drop table if exists bogus;
-
--- 2026-12-01: add indexes for queries that filter on unindexed columns.
+-- before 2026-12-01
+--   add indexes for queries that filter on unindexed columns.
 --   - logins.creation prunes expired login attempts
 --   - users.standings_id lists users by standing
 create index if not exists idx_logins_creation on logins(creation);
 create index if not exists idx_users_standings on users(standings_id);
-
--- 2026-12-01: the unique(did, k) autoindex already covers keyvals(did) lookups,
--- so the standalone idx_keyvals_did index is redundant and is dropped.
-drop index if exists idx_keyvals_did;
