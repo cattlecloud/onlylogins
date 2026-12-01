@@ -44,6 +44,190 @@ func TestVaults_Count(t *testing.T) {
 	must.One(t, count)
 }
 
+func TestVaults_Delete(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	stranger, _ := insertPassphraseUser(t, ctx, db, "stranger", "stranger-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	cerr := v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	})
+	must.NoError(t, cerr)
+
+	// a non-owner cannot delete the vault
+	derr := v.Delete(ctx, &sitecontent.DeleteVaultRequest{
+		UID:  uid,
+		User: stranger,
+	})
+	must.Error(t, derr)
+
+	// the owner can delete the vault
+	derr = v.Delete(ctx, &sitecontent.DeleteVaultRequest{
+		UID:  uid,
+		User: owner,
+	})
+	must.NoError(t, derr)
+
+	// the vault and its membership are gone
+	count, cerr := v.Count(ctx)
+	must.NoError(t, cerr)
+	must.Zero(t, count)
+
+	list, lerr := v.List(ctx, owner)
+	must.NoError(t, lerr)
+	must.Len(t, 0, list)
+}
+
+func TestVaults_RemoveMember(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+	server := mocks.NewTestCypher()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	member, memberKey := insertPassphraseUser(t, ctx, db, "member", "member-passphrase-123")
+	stranger, _ := insertPassphraseUser(t, ctx, db, "stranger", "stranger-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+	memberCypher := encrypt.New(memberKey)
+
+	// owner creates a vault and invites the member, who accepts
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	serverWrapped, werr := encrypt.Wrap(vk, server.Cypher())
+	must.NoError(t, werr)
+	must.NoError(t, v.Invite(ctx, &sitecontent.InviteMemberRequest{
+		Vault:      uid,
+		Inviter:    owner,
+		Invitee:    member,
+		Role:       records.VaultRoleMember,
+		WrappedKey: serverWrapped,
+	}))
+
+	invitations, ierr := v.Invitations(ctx, member)
+	must.NoError(t, ierr)
+	must.Len(t, 1, invitations)
+	acceptedVK, aerr := encrypt.Unwrap(invitations[0].WrappedKey, server.Cypher())
+	must.NoError(t, aerr)
+	memberWrapped, werr := encrypt.Wrap(acceptedVK, memberCypher)
+	must.NoError(t, werr)
+	must.NoError(t, v.Accept(ctx, &sitecontent.AcceptInvitationRequest{
+		Invitation: invitations[0].ID,
+		Invitee:    member,
+		WrappedKey: memberWrapped,
+	}))
+
+	members, merr := v.Members(ctx, owner, uid)
+	must.NoError(t, merr)
+	must.Len(t, 2, members)
+
+	// a non-owner cannot remove a member
+	derr := v.RemoveMember(ctx, &sitecontent.RemoveMemberRequest{
+		Vault:  uid,
+		Owner:  stranger,
+		Member: member,
+	})
+	must.Error(t, derr)
+
+	// the owner cannot remove themself
+	derr = v.RemoveMember(ctx, &sitecontent.RemoveMemberRequest{
+		Vault:  uid,
+		Owner:  owner,
+		Member: owner,
+	})
+	must.Error(t, derr)
+
+	// the owner removes the member
+	derr = v.RemoveMember(ctx, &sitecontent.RemoveMemberRequest{
+		Vault:  uid,
+		Owner:  owner,
+		Member: member,
+	})
+	must.NoError(t, derr)
+
+	members, merr = v.Members(ctx, owner, uid)
+	must.NoError(t, merr)
+	must.Len(t, 1, members)
+	must.Eq(t, "owner", members[0].Username)
+}
+
+func TestVaults_DeleteDocument(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	stranger, _ := insertPassphraseUser(t, ctx, db, "stranger", "stranger-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	// owner creates a document within the vault
+	_, derr := v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "Bank",
+		Slug:  "bank",
+	})
+	must.NoError(t, derr)
+
+	// a non-member cannot delete the document
+	derr = v.DeleteDocument(ctx, &sitecontent.DeleteVaultDocumentRequest{
+		User:     stranger,
+		Vault:    uid,
+		Document: "bank",
+	})
+	must.Error(t, derr)
+
+	// the owner deletes the document
+	must.NoError(t, v.DeleteDocument(ctx, &sitecontent.DeleteVaultDocumentRequest{
+		User:     owner,
+		Vault:    uid,
+		Document: "bank",
+	}))
+
+	docs, lerr := v.ListDocuments(ctx, &sitecontent.ListVaultDocumentsRequest{
+		User:  owner,
+		Vault: uid,
+	})
+	must.NoError(t, lerr)
+	must.Len(t, 0, docs)
+}
+
 func TestVaults_Lifecycle(t *testing.T) {
 	t.Parallel()
 

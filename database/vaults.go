@@ -24,17 +24,20 @@ type Vaults interface {
 	Create(scope.C, *sitecontent.CreateVaultRequest) error
 	List(scope.C, users.Identity) ([]*sitecontent.VaultListing, error)
 	Get(scope.C, users.Identity, records.VaultsUnique) (*sitecontent.Vault, error)
+	Delete(scope.C, *sitecontent.DeleteVaultRequest) error
 
 	// membership
 	Invite(scope.C, *sitecontent.InviteMemberRequest) error
 	Accept(scope.C, *sitecontent.AcceptInvitationRequest) error
 	Members(scope.C, users.Identity, records.VaultsUnique) ([]*sitecontent.VaultMember, error)
 	Invitations(scope.C, users.Identity) ([]*sitecontent.VaultInvitation, error)
+	RemoveMember(scope.C, *sitecontent.RemoveMemberRequest) error
 
 	// documents
 	CreateDocument(scope.C, *sitecontent.CreateVaultDocumentRequest) (records.VaultDocumentsAuto, error)
 	ListDocuments(scope.C, *sitecontent.ListVaultDocumentsRequest) ([]*sitecontent.VaultDocumentListing, error)
 	GetDocument(scope.C, *sitecontent.GetVaultDocumentRequest) (*sitecontent.VaultDocument, error)
+	DeleteDocument(scope.C, *sitecontent.DeleteVaultDocumentRequest) error
 
 	// documents > passwords
 	CreatePassword(scope.C, *sitecontent.CreateVaultPasswordRequest) (records.VaultPasswordsAuto, error)
@@ -157,6 +160,36 @@ func (s *vaultsql) Get(ctx scope.C, user users.Identity, uid records.VaultsUniqu
 	}
 
 	return litesql.QueryRow(ctx, tx, f, statement, uid, user)
+}
+
+func (s *vaultsql) Delete(ctx scope.C, request *sitecontent.DeleteVaultRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete vault: %w", xerr)
+	}
+	defer done()
+
+	// only an owner of the vault may delete it; membership and content are
+	// removed via the on-delete-cascade foreign keys.
+	const statement = `
+	delete from vaults
+	where
+		uid = ? and
+		exists (
+			select 1 from vault_members vm
+			where
+				vm.vaults_id = vaults.id and
+				vm.users_id = ? and
+				vm.roles_id = ?
+		)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.UID, request.User, records.VaultRoleOwner,
+	); err != nil {
+		return fmt.Errorf("unable to delete vault: %w", err)
+	}
+
+	return tx.Commit()
 }
 
 func (s *vaultsql) Invite(ctx scope.C, request *sitecontent.InviteMemberRequest) error {
@@ -307,6 +340,42 @@ func (s *vaultsql) Invitations(ctx scope.C, user users.Identity) ([]*sitecontent
 	return litesql.QueryRows(ctx, tx, f, statement, user)
 }
 
+func (s *vaultsql) RemoveMember(ctx scope.C, request *sitecontent.RemoveMemberRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to remove member: %w", xerr)
+	}
+	defer done()
+
+	// only an owner may remove a member, and an owner cannot remove themself
+	const statement = `
+	delete from vault_members
+	where
+		vaults_id in (
+			select v.id
+			from vaults v
+			join vault_members self on self.vaults_id = v.id
+			where
+				v.uid = ? and
+				self.users_id = ? and
+				self.roles_id = ?
+		) and
+		users_id = ? and
+		users_id != ?`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Vault,
+		request.Owner,
+		records.VaultRoleOwner,
+		request.Member,
+		request.Owner,
+	); err != nil {
+		return fmt.Errorf("unable to remove member: %w", err)
+	}
+
+	return tx.Commit()
+}
+
 func (s *vaultsql) CreateDocument(ctx scope.C, request *sitecontent.CreateVaultDocumentRequest) (records.VaultDocumentsAuto, error) {
 	tx, done, xerr := s.ldb.StartWrite(ctx)
 	if xerr != nil {
@@ -442,6 +511,36 @@ func (s *vaultsql) GetDocument(ctx scope.C, request *sitecontent.GetVaultDocumen
 		Modification: doc.Modification,
 		Passwords:    passwords,
 	}, nil
+}
+
+func (s *vaultsql) DeleteDocument(ctx scope.C, request *sitecontent.DeleteVaultDocumentRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete document: %w", xerr)
+	}
+	defer done()
+
+	// any member of the vault may delete a document within it
+	const statement = `
+	delete from vault_documents
+	where id in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Vault, request.Document, request.User,
+	); err != nil {
+		return fmt.Errorf("unable to delete document: %w", err)
+	}
+
+	return tx.Commit()
 }
 
 func (s *vaultsql) CreatePassword(ctx scope.C, request *sitecontent.CreateVaultPasswordRequest) (records.VaultPasswordsAuto, error) {

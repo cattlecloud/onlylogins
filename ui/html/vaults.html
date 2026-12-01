@@ -2,10 +2,82 @@
 <div class="middle vaults">
   <section class="page-head">
     <h1>Vaults</h1>
-
     <p class="lede">
-      We are building Vaults.
+      Share usernames, passwords, and other documents with your team, friends,
+      or family.
     </p>
+  </section>
+
+  <section class="panel create">
+    <h2>New vault</h2>
+
+    <form hx-post="/vaults">
+      <div class="field">
+        <label for="vault-label">Vault name</label>
+        <input
+          type="text"
+          id="vault-label"
+          name="label"
+          placeholder="Household Logins"
+          pattern="[\p{L}\p{M}0-9\s-]+"
+          title="letters (including accented), numbers, spaces, and dashes"
+          autocomplete="off"
+          aria-describedby="vault-label-help"
+          required>
+        <p id="vault-label-help" class="field-help">Letters, numbers, spaces, and dashes.</p>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit">Create vault</button>
+      </div>
+      <span id="error"></span>
+    </form>
+  </section>
+
+  <section class="invitations">
+    <div class="invitations-head">
+      <h2>Invitations</h2>
+      {{if .Section.Invitations}}<span class="count">{{len .Section.Invitations}} pending</span>{{end}}
+    </div>
+    {{if .Section.Invitations}}
+    <ul class="invitations-list">
+      {{range .Section.Invitations}}
+      <li>
+        <span class="invitation-label">{{.Label}}</span>
+        <span class="invitation-role">{{if eq .Role 1}}owner{{else}}member{{end}}</span>
+        <button
+          type="button"
+          class="invitation-accept-btn"
+          hx-post="/vaults/invitations/{{.ID}}"
+        >Accept</button>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="empty">No pending invitations.</p>
+    {{end}}
+  </section>
+
+  <section class="vaults-list">
+    <div class="vaults-head">
+      <h2>Your vaults</h2>
+      {{if .Section.Vaults}}<span class="count">{{len .Section.Vaults}} vaults</span>{{end}}
+    </div>
+    {{if .Section.Vaults}}
+    <ul class="vaults-list-items">
+      {{range .Section.Vaults}}
+      <li>
+        <a href="/vaults/{{.UID}}">
+          <span class="vault-label">{{.Label}}</span>
+          <span class="vault-role">{{if eq .Role 1}}owner{{else}}member{{end}}</span>
+          <span class="vault-chevron" aria-hidden="true"></span>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="empty">No vaults yet. Create one above to start sharing.</p>
+    {{end}}
   </section>
 </div>
 {{end}}

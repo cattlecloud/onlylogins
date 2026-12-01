@@ -283,6 +283,47 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:        ui.Load("vaults.html"),
 	})
 
+	a.handleNormal(router, &vaultHTTP{
+		log:         ulog.New("http/vault"),
+		store:       a.store,
+		cypher:      a.cypher,
+		environment: a.environment,
+		html:        ui.Load("vault.html"),
+	})
+
+	a.handleNormal(router, &vaultInvitationHTTP{
+		log:    ulog.New("http/vault/invitation"),
+		store:  a.store,
+		cypher: a.cypher,
+	})
+
+	a.handleNormal(router, &vaultMemberHTTP{
+		log:   ulog.New("http/vault/member"),
+		store: a.store,
+	})
+
+	a.handleNormal(router, &vaultDocumentsHTTP{
+		log:   ulog.New("http/vault/documents"),
+		store: a.store,
+	})
+
+	a.handleNormal(router, &vaultDocumentHTTP{
+		log:         ulog.New("http/vault/document"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("vault_document.html"),
+	})
+
+	a.handleComponent(router, &vaultPasswordHTMX{
+		log:   ulog.New("htmx/vault/password"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultPasswordEntryHTMX{
+		log:   ulog.New("htmx/vault/password/entry"),
+		store: a.store,
+	})
+
 	a.handleNormal(router, &patreonHTTP{
 		log:         ulog.New("http/patreon"),
 		store:       a.store,

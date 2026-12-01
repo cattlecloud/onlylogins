@@ -1,0 +1,390 @@
+/* Vault page: members and owner-only management. */
+
+.middle.vault {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.middle.vault .page-head h1 {
+  font-size: clamp(1.6rem, 3vw, 1.9rem);
+  letter-spacing: -0.01em;
+}
+
+.middle.vault .page-head p {
+  font-size: 0.95rem;
+}
+
+/* New document disclosure */
+.middle.vault > .new-document {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.middle.vault .new-document summary {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.middle.vault .new-document summary:hover {
+  color: var(--primary);
+  background: var(--surface-raised);
+}
+
+.middle.vault .new-document details[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vault .new-document .summary-chevron {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.2rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 140ms ease, margin-top 140ms ease;
+}
+
+.middle.vault .new-document details[open] .summary-chevron {
+  margin-top: 0.2rem;
+  transform: rotate(-135deg);
+}
+
+.middle.vault .new-document form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem;
+}
+
+/* Documents list */
+.middle.vault > .documents {
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.middle.vault .documents-head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vault .documents-head > h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.vault .documents-head .count {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.middle.vault .documents-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.middle.vault .documents-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vault .documents-list > li:last-child {
+  border-bottom: none;
+}
+
+.middle.vault .documents-list > li > a {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.25rem;
+  color: var(--text);
+  text-decoration: none;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.middle.vault .documents-list .document-label {
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.middle.vault .documents-list .document-chevron {
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.5rem;
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  transform: rotate(-45deg);
+  transition: border-color 140ms ease;
+}
+
+.middle.vault .documents-list > li > a:hover {
+  color: var(--primary);
+  background: var(--surface-raised);
+}
+
+.middle.vault .documents-list > li > a:hover .document-chevron {
+  border-color: var(--primary);
+}
+
+.middle.vault .password-menu-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 0.25rem;
+  padding: 0.35rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.middle.vault .password-menu-btn img {
+  width: 100%;
+  height: 100%;
+  filter: invert(1);
+}
+
+.middle.vault .password-menu-btn:hover {
+  color: var(--primary);
+  background: var(--surface-raised);
+}
+
+.middle.vault .password-menu {
+  flex-basis: 100%;
+}
+
+.middle.vault .empty {
+  padding-top: 0.5rem;
+}
+
+/* Members list */
+.middle.vault > .members {
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.middle.vault .members-head {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vault .members-head > h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.vault .members-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.middle.vault .members-list > li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vault .members-list > li:last-child {
+  border-bottom: none;
+}
+
+.middle.vault .member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.middle.vault .member-role {
+  flex: 0 0 auto;
+  padding: 0.15rem 0.55rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.middle.vault .member-remove-btn {
+  flex: 0 0 auto;
+  min-height: 2rem;
+  padding: 0.25rem 0.85rem;
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--danger-solid);
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.middle.vault .member-remove-btn:hover {
+  color: var(--primary-ink, #fff);
+  background: var(--danger-solid);
+}
+
+/* Invite disclosure */
+.middle.vault > .invite {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.middle.vault .invite summary {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.25rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.middle.vault .invite summary:hover {
+  color: var(--primary);
+  background: var(--surface-raised);
+}
+
+.middle.vault .invite details[open] summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vault .invite .summary-chevron {
+  flex: 0 0 auto;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: -0.2rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 140ms ease, margin-top 140ms ease;
+}
+
+.middle.vault .invite details[open] .summary-chevron {
+  margin-top: 0.2rem;
+  transform: rotate(-135deg);
+}
+
+.middle.vault .invite form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem;
+}
+
+.middle.vault .invite .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.middle.vault .invite .form-actions button {
+  min-width: 10rem;
+}
+
+/* Danger zone */
+.middle.vault > .danger-zone {
+  padding: 0.85rem 1.25rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger-solid);
+  border-radius: var(--radius);
+}
+
+.middle.vault .danger-zone summary {
+  color: var(--danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.middle.vault .danger-zone summary:hover {
+  color: var(--danger-solid);
+}
+
+.middle.vault .danger-zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.middle.vault .danger-zone-body p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.middle.vault .danger-zone-body p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .middle.vault > .members,
+  .middle.vault > .documents {
+    padding: 1rem 1.1rem 1.25rem;
+  }
+
+  .middle.vault .new-document form,
+  .middle.vault .invite form {
+    padding: 1rem;
+  }
+
+  .middle.vault .new-document .form-actions button,
+  .middle.vault .invite .form-actions button {
+    width: 100%;
+  }
+}

@@ -106,6 +106,21 @@ func TestUsers_Lookup(t *testing.T) {
 	})
 }
 
+func TestUsers_Resolve(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+
+	alice := insertUser(t, ctx, db, "alice")
+
+	id, err := db.Users().Resolve(ctx, "alice")
+	must.NoError(t, err)
+	must.Eq(t, alice, id)
+
+	_, err = db.Users().Resolve(ctx, "does-not-exist")
+	must.ErrorIs(t, err, ErrUserNotFound)
+}
+
 func TestUsers_SetEmail(t *testing.T) {
 	t.Parallel()
 

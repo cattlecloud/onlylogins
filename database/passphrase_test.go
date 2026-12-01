@@ -8,6 +8,8 @@ import (
 
 	"cattlecloud.net/go/litesql"
 	"cattlecloud.net/go/scope"
+	"cattlecloud.net/onlylogins/database/records"
+	"cattlecloud.net/onlylogins/pkg/codes"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -175,6 +177,57 @@ func TestUsers_ChangePassphrase(t *testing.T) {
 
 	// the change was recorded in the audit table
 	must.One(t, passphraseUpdateCount(t, db, ctx))
+}
+
+func TestUsers_ChangePassphrase_RewrapsVaultKey(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+
+	const oldPass = "correct horse battery staple"
+	const newPass = "brand new battery horse staple"
+
+	userID, oldKey := insertPassphraseUser(t, ctx, db, "alice", oldPass)
+	oldCypher := encrypt.New(oldKey)
+
+	// alice owns a vault; the vault key VK is wrapped with alice's old key
+	vk := encrypt.Key()
+	wrapped, werr := encrypt.Wrap(vk, oldCypher)
+	must.NoError(t, werr)
+
+	vaultID := records.VaultsUnique(codes.New())
+	must.NoError(t, db.Vaults().Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        vaultID,
+		Label:      "Family",
+		Owner:      userID,
+		WrappedKey: wrapped,
+	}))
+
+	request := &users.ChangePassphraseRequest{
+		Previous:   conceal.New(oldPass),
+		Passphrase: conceal.New(newPass),
+		Confirm:    conceal.New(newPass),
+	}
+	must.NoError(t, db.Users().ChangePassphrase(ctx, userID, request))
+
+	// recover the new key via Check
+	_, newKey, err := db.Users().Check(ctx, &users.LoginRequest{
+		Username:   "alice",
+		Passphrase: conceal.New(newPass),
+	})
+	must.NoError(t, err)
+	newCypher := encrypt.New(newKey)
+
+	// alice can still unwrap the vault key with her new key
+	vault, gerr := db.Vaults().Get(ctx, userID, vaultID)
+	must.NoError(t, gerr)
+	recovered, uerr := encrypt.Unwrap(vault.WrappedKey, newCypher)
+	must.NoError(t, uerr)
+	must.Eq(t, vk.Unveil(), recovered.Unveil())
+
+	// and the old key no longer unwraps the vault key
+	_, uerr = encrypt.Unwrap(vault.WrappedKey, oldCypher)
+	must.Error(t, uerr)
 }
 
 func TestUsers_ChangePassphrase_WrongOldPassphrase(t *testing.T) {
