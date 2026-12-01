@@ -1,16 +1,16 @@
 {{define "middle"}}
 <div class="middle share">
   <section class="page-head">
-    <h1>Share</h1>
+    <h1>Send</h1>
     {{if .Session.Active}}
     <p class="lede">
-      Share a secret message with a one-time link. The recipient can read the
+      Send a secret message with a one-time link. The recipient can read the
       message exactly once. After it is opened or expires, it is permanently
       deleted.
     </p>
     {{else}}
     <p class="lede">
-      Share lets you encrypt a secret message and send it to anyone with a
+      Send lets you encrypt a secret message and send it to anyone with a
       one-time link. The recipient reads it exactly once, and it is then
       immediately and permanently destroyed. Links can also expire on their
       own after a set period.
@@ -23,7 +23,7 @@
     <h2>Create link to a secret message</h2>
     <span id="error"></span>
     <form
-      hx-put="/tools/share"
+      hx-put="/tools/send"
       hx-swap="afterbegin"
       hx-target="#list"
       hx-on::after-request="this.reset()"
@@ -31,7 +31,7 @@
       <fieldset>
         <div class="field">
           <label for="content">Message</label>
-          <textarea name="content" id="content" placeholder="Share secret text" autocomplete="off" required></textarea>
+          <textarea name="content" id="content" placeholder="Send secret text" autocomplete="off" required></textarea>
           <p class="field-help">The message is encrypted and can only be read once, by whoever opens the link.</p>
         </div>
         <div class="field">
@@ -56,11 +56,11 @@
   {{else}}
   <section class="panel landing">
     <p>
-      To create a share, please log in or sign up for an OnlyLogins account.
-      Recipients do not need an account to view a shared secret.
+      To send a secret, please log in or sign up for an OnlyLogins account.
+      Recipients do not need an account to view a sent secret.
     </p>
     <div class="form-actions">
-      <a class="button-cta" href="/login">Log in to start sharing</a>
+      <a class="button-cta" href="/login">Log in to start sending</a>
     </div>
   </section>
   {{end}}

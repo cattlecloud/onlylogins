@@ -1,7 +1,7 @@
 {{define "middle"}}
 <div class="middle shareopen">
   <header class="page-head">
-    <h1>Open share</h1>
+    <h1>Open message</h1>
   </header>
 
   {{if .Section.Paper}}
@@ -29,13 +29,13 @@
   {{else}}
   <div class="missing panel">
     <div class="uid-display">
-      <span class="label">Share ID</span>
+      <span class="label">Message ID</span>
       <code>{{.Section.UID}}</code>
     </div>
-    <p>This share does not exist.</p>
-    <p>Once a share is viewed or expired, it is automatically and permanently deleted.</p>
+    <p>This message does not exist.</p>
+    <p>Once a message is viewed or expired, it is automatically and permanently deleted.</p>
     <div class="back-link">
-      <a href="/tools/share">Back to share</a>
+      <a href="/tools/send">Back to Send</a>
     </div>
   </div>
   {{end}}
