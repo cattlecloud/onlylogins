@@ -34,7 +34,7 @@ func (h *metricsAPI) ServeHTTP(w http.ResponseWriter, _ *http.Request) {
 }
 
 // periodicMetrics wires up the metrics which need a periodic source of truth
-// (e.g. database counts) as gauges.
+// (e.g. database counts) as gauges; we should cache these at some point
 func (a *Application) periodicMetrics() {
 	a.gaugeCount("ol_users", a.store.Users().Count)
 	a.gaugeCount("ol_documents", a.store.Documents().Count)

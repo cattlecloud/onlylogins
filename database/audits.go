@@ -16,11 +16,10 @@ import (
 
 type Audits interface {
 	// metrics
-	Count(scope.C) (int, int, error)
+	Count(scope.C) (int, error)
 
 	// track login attempts
 	Record(scope.C, *users.LoginRequest, bool) error
-	RecordBogus(scope.C, *users.LoginRequest) error
 
 	// recent login activity for a user
 	History(scope.C, users.Identity, int) ([]LoginEntry, error)
@@ -50,24 +49,19 @@ func (s *store) Audit() Audits {
 	}
 }
 
-func (s *auditsql) Count(ctx scope.C) (int, int, error) {
+func (s *auditsql) Count(ctx scope.C) (int, error) {
 	tx, done, xerr := s.ldb.StartRead(ctx)
 	if xerr != nil {
-		return 0, 0, fmt.Errorf("unable to count audit records: %w", xerr)
+		return 0, fmt.Errorf("unable to count audit records: %w", xerr)
 	}
 	defer done()
 
 	var logins int
 	if err := s.ldb.QueryRow(ctx, tx, "select count(id) from logins").Scan(&logins); err != nil {
-		return 0, 0, fmt.Errorf("unable to count logins: %w", err)
+		return 0, fmt.Errorf("unable to count logins: %w", err)
 	}
 
-	var bogus int
-	if err := s.ldb.QueryRow(ctx, tx, "select count(id) from bogus").Scan(&bogus); err != nil {
-		return 0, 0, fmt.Errorf("unable to count bogus: %w", err)
-	}
-
-	return logins, bogus, nil
+	return logins, nil
 }
 
 func (s *auditsql) Record(ctx scope.C, request *users.LoginRequest, success bool) error {
@@ -94,30 +88,6 @@ func (s *auditsql) Record(ctx scope.C, request *users.LoginRequest, success bool
 		request.Username,
 	); err != nil {
 		s.log.E.Fmt("unable to insert login audit: %v", err)
-		return fmt.Errorf("unable to record login audit: %w", err)
-	}
-
-	return tx.Commit()
-}
-
-func (s *auditsql) RecordBogus(ctx scope.C, request *users.LoginRequest) error {
-	tx, done, xerr := s.ldb.StartWrite(ctx)
-	if xerr != nil {
-		return fmt.Errorf("unable to record login audit: %w", xerr)
-	}
-	defer done()
-
-	const statement = `
-	insert into bogus (
-		ip, ua
-	)
-	values ( ?, ? )`
-
-	if _, err := s.ldb.ExecID(ctx, tx, statement,
-		request.IP,
-		request.UserAgent,
-	); err != nil {
-		s.log.E.Fmt("unable to insert bogus login audit: %v", err)
 		return fmt.Errorf("unable to record login audit: %w", err)
 	}
 
@@ -168,11 +138,6 @@ func (s *auditsql) Prune(ctx scope.C, threshold time.Duration) error {
 	const logins = `delete from logins where creation < ?`
 	if err := s.ldb.Exec(ctx, tx, litesql.ExpectAnything, logins, cutoff); err != nil {
 		return fmt.Errorf("unable to prune login attempts: %w", err)
-	}
-
-	const bogus = `delete from bogus where creation < ?`
-	if err := s.ldb.Exec(ctx, tx, litesql.ExpectAnything, bogus, cutoff); err != nil {
-		return fmt.Errorf("unable to prune bogus attempts: %w", err)
 	}
 
 	return tx.Commit()

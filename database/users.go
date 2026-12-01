@@ -19,10 +19,10 @@ import (
 )
 
 // Sentinels related to user account management, surfaced to the login
-// handler so it can audit username-probing attempts (bogus table) vs.
-// password-guessing attempts (logins table) and so it can present a
-// uniform "incorrect credentials" message regardless of which kind of
-// failure occurred (to prevent username enumeration).
+// handler so it can distinguish username-probing attempts from
+// password-guessing attempts and so it can present a uniform "incorrect
+// credentials" message regardless of which kind of failure occurred (to
+// prevent username enumeration).
 var (
 	ErrIncorrectCredentials = errors.New("incorrect credentials")
 	ErrUsernameTaken        = errors.New("username is already taken")
@@ -289,10 +289,10 @@ func (s *usersql) SetEmail(ctx scope.C, id users.Identity, email string) error {
 //   - ErrIncorrectCredentials    ("incorrect credentials")      - wrong passphrase on a matched user
 //   - other database error (wrapped)                            - infrastructure problem
 //
-// Callers can route ErrUserNotFound to a separate audit table (bogus)
-// to track username-probing attempts distinct from password-guessing
-// attempts, while still presenting a uniform "incorrect credentials"
-// message to the user.
+// Callers can route ErrUserNotFound to a metric counter to track
+// username-probing attempts distinct from password-guessing attempts,
+// while still presenting a uniform "incorrect credentials" message to
+// the user.
 func (s *usersql) Check(ctx scope.C, request *users.LoginRequest) (users.Identity, *conceal.Bytes, error) {
 	tx, done, xerr := s.ldb.StartRead(ctx)
 	if xerr != nil {
@@ -344,7 +344,7 @@ func (s *usersql) Check(ctx scope.C, request *users.LoginRequest) (users.Identit
 	// the stored verifier (or the dummy verifier when the username didn't
 	// match, preserving timing). the verify result combined with cerr tells
 	// us which kind of failure occurred, so callers can route audits
-	// appropriately (e.g. bogus table for missing usernames).
+	// appropriately (e.g. a counter for missing usernames).
 	key := encrypt.DeriveKey(request.Passphrase, credentials.salt)
 	if !encrypt.Verify(key, credentials.verifier) {
 		switch {
