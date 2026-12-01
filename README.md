@@ -4,7 +4,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/cattlecloud/onlylogins)](https://github.com/cattlecloud/onlylogins/releases)
 [![CI](https://github.com/cattlecloud/onlylogins/actions/workflows/ci.yaml/badge.svg)](https://github.com/cattlecloud/onlylogins/actions/workflows/ci.yaml)
 
-<img align="right" height="420" src="https://cattlecloudcdn.nyc3.cdn.digitaloceanspaces.com/onlylogins/basics/onlylogins.jpeg">
+<img align="right" height="420" src="https://cattlecloudcdn.nyc3.cdn.digitaloceanspaces.com/onlylogins/basics/onlylogins2.jpeg">
 
 OnlyLogins is an open source password manager that makes managing your secret
 information like passwords, website login credentials, API tokens, and 2FA
