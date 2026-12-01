@@ -53,6 +53,17 @@
           <span class="document-label">{{.Label}}</span>
           <span class="document-chevron" aria-hidden="true"></span>
         </a>
+        {{if .HasWeblinks}}
+        <button
+          class="weblink-menu-btn"
+          type="button"
+          hx-get="/internal/vault/weblink/list/{{$.Section.Vault.UID}}/{{.Slug}}"
+          hx-target="#weblink-menu-{{.ID}}"
+          hx-swap="innerHTML"
+          title="Open website links"
+          aria-label="Open {{.Label}} website links"
+        ><img src="/ui/images/link.svg" alt=""></button>
+        {{end}}
         {{if .HasPasswords}}
         <button
           class="password-menu-btn"
@@ -63,6 +74,11 @@
           title="Reveal passwords"
           aria-label="Reveal {{.Label}} passwords"
         ><img src="/ui/images/key.svg" alt=""></button>
+        {{end}}
+        {{if .HasWeblinks}}
+        <div class="weblink-menu" id="weblink-menu-{{.ID}}"></div>
+        {{end}}
+        {{if .HasPasswords}}
         <div class="password-menu" id="password-menu-{{.ID}}"></div>
         {{end}}
       </li>

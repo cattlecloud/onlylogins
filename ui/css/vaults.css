@@ -128,8 +128,8 @@
 /* Vault list */
 .middle.vaults > .vaults-list {
   padding: 1.25rem 1.5rem 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
 }
 

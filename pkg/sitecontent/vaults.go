@@ -5,6 +5,8 @@ package sitecontent
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"cattlecloud.net/onlylogins/database/records"
@@ -250,6 +252,7 @@ type VaultDocumentListing struct {
 	ID           records.VaultDocumentsAuto
 	Label        string
 	Slug         string
+	HasWeblinks  bool
 	HasPasswords bool
 }
 
@@ -315,7 +318,33 @@ type VaultDocument struct {
 	Label        string
 	Slug         string
 	Modification time.Time
+	Weblinks     []*VaultWeblink
+	Usernames    []*VaultUsername
 	Passwords    []*VaultPassword
+	Keyvals      []*VaultKeyval
+	Note         *VaultNote
+}
+
+// VaultWeblink is an encrypted website link stored in a vault document.
+type VaultWeblink struct {
+	ID records.VaultWeblinksAuto
+	V  *conceal.Bytes
+}
+
+// Unlock decrypts the weblink value using the given cypher.
+func (w *VaultWeblink) Unlock(v encrypt.Cypher) string {
+	return unlock(w.V, v)
+}
+
+// VaultUsername is an encrypted username stored in a vault document.
+type VaultUsername struct {
+	ID records.VaultUsernamesAuto
+	V  *conceal.Bytes
+}
+
+// Unlock decrypts the username value using the given cypher.
+func (u *VaultUsername) Unlock(v encrypt.Cypher) string {
+	return unlock(u.V, v)
 }
 
 // VaultPassword is an encrypted password stored in a vault document.
@@ -327,6 +356,29 @@ type VaultPassword struct {
 // Unlock decrypts the password value using the given cypher.
 func (p *VaultPassword) Unlock(v encrypt.Cypher) string {
 	return unlock(p.V, v)
+}
+
+// VaultKeyval is an encrypted key/value pair stored in a vault document.
+type VaultKeyval struct {
+	ID records.VaultKeyvalsAuto
+	K  *conceal.Text
+	V  *conceal.Bytes
+}
+
+// Unlock decrypts the key/value value using the given cypher.
+func (k *VaultKeyval) Unlock(v encrypt.Cypher) string {
+	return unlock(k.V, v)
+}
+
+// VaultNote is an encrypted note stored in a vault document.
+type VaultNote struct {
+	ID records.VaultNotesAuto
+	V  *conceal.Bytes
+}
+
+// Unlock decrypts the note value using the given cypher.
+func (n *VaultNote) Unlock(v encrypt.Cypher) string {
+	return unlock(n.V, v)
 }
 
 // CreateVaultPasswordRequest carries the values needed to create a password in
@@ -480,5 +532,516 @@ func (r *DeleteVaultPasswordRequest) Validate() error {
 		return errors.New("document must be set")
 	}
 
+	return nil
+}
+
+// CreateVaultWeblinkRequest carries the values needed to create a weblink in a
+// vault document.
+type CreateVaultWeblinkRequest struct {
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	URL       string
+	Encrypted *conceal.Bytes
+}
+
+func (r *CreateVaultWeblinkRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	r.URL = strings.TrimSpace(r.URL)
+	if r.URL == "" {
+		return errors.New("url must be set")
+	}
+	if !strings.HasPrefix(r.URL, "http://") && !strings.HasPrefix(r.URL, "https://") {
+		r.URL = "https://" + r.URL
+	}
+
+	return nil
+}
+
+// GetVaultWeblinkRequest carries the values needed to fetch a single weblink.
+type GetVaultWeblinkRequest struct {
+	ID       records.VaultWeblinksAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *GetVaultWeblinkRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("weblink must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// ListVaultWeblinksRequest carries the values needed to list a document's
+// weblinks.
+type ListVaultWeblinksRequest struct {
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *ListVaultWeblinksRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// UpdateVaultWeblinkRequest carries the values needed to update a weblink.
+type UpdateVaultWeblinkRequest struct {
+	ID        records.VaultWeblinksAuto
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	URL       string
+	Encrypted *conceal.Bytes
+}
+
+func (r *UpdateVaultWeblinkRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("weblink must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	r.URL = strings.TrimSpace(r.URL)
+	if r.URL == "" {
+		return errors.New("url must be set")
+	}
+	if !strings.HasPrefix(r.URL, "http://") && !strings.HasPrefix(r.URL, "https://") {
+		r.URL = "https://" + r.URL
+	}
+
+	return nil
+}
+
+// DeleteVaultWeblinkRequest carries the values needed to delete a weblink.
+type DeleteVaultWeblinkRequest struct {
+	ID       records.VaultWeblinksAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *DeleteVaultWeblinkRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("weblink must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// CreateVaultUsernameRequest carries the values needed to create a username in
+// a vault document.
+type CreateVaultUsernameRequest struct {
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	Username  string
+	Encrypted *conceal.Bytes
+}
+
+func (r *CreateVaultUsernameRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	r.Username = strings.TrimSpace(r.Username)
+	if r.Username == "" {
+		return errors.New("username must be set")
+	}
+	if len(r.Username) > maxUsernameLength {
+		return fmt.Errorf("username must not exceed %d characters", maxUsernameLength)
+	}
+
+	return nil
+}
+
+// GetVaultUsernameRequest carries the values needed to fetch a single username.
+type GetVaultUsernameRequest struct {
+	ID       records.VaultUsernamesAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *GetVaultUsernameRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("username must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// UpdateVaultUsernameRequest carries the values needed to update a username.
+type UpdateVaultUsernameRequest struct {
+	ID        records.VaultUsernamesAuto
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	Username  string
+	Encrypted *conceal.Bytes
+}
+
+func (r *UpdateVaultUsernameRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("username must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	r.Username = strings.TrimSpace(r.Username)
+	if r.Username == "" {
+		return errors.New("username must be set")
+	}
+	if len(r.Username) > maxUsernameLength {
+		return fmt.Errorf("username must not exceed %d characters", maxUsernameLength)
+	}
+
+	return nil
+}
+
+// DeleteVaultUsernameRequest carries the values needed to delete a username.
+type DeleteVaultUsernameRequest struct {
+	ID       records.VaultUsernamesAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *DeleteVaultUsernameRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("username must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// CreateVaultKeyvalRequest carries the values needed to create a key/value pair
+// in a vault document.
+type CreateVaultKeyvalRequest struct {
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	Key       string
+	Encrypted *conceal.Bytes
+}
+
+func (r *CreateVaultKeyvalRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	r.Key = strings.TrimSpace(r.Key)
+	if r.Key == "" {
+		return errors.New("key must be set")
+	}
+	if len(r.Key) > maxKeyLength {
+		return fmt.Errorf("key must not exceed %d characters", maxKeyLength)
+	}
+
+	return nil
+}
+
+// GetVaultKeyvalRequest carries the values needed to fetch a single key/value
+// pair.
+type GetVaultKeyvalRequest struct {
+	ID       records.VaultKeyvalsAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *GetVaultKeyvalRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("key value must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// UpdateVaultKeyvalRequest carries the values needed to update a key/value
+// pair.
+type UpdateVaultKeyvalRequest struct {
+	ID        records.VaultKeyvalsAuto
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	Key       string
+	Encrypted *conceal.Bytes
+}
+
+func (r *UpdateVaultKeyvalRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("key value must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	r.Key = strings.TrimSpace(r.Key)
+	if r.Key == "" {
+		return errors.New("key must be set")
+	}
+	if len(r.Key) > maxKeyLength {
+		return fmt.Errorf("key must not exceed %d characters", maxKeyLength)
+	}
+
+	return nil
+}
+
+// DeleteVaultKeyvalRequest carries the values needed to delete a key/value
+// pair.
+type DeleteVaultKeyvalRequest struct {
+	ID       records.VaultKeyvalsAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *DeleteVaultKeyvalRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("key value must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// CreateVaultNoteRequest carries the values needed to create a note in a vault
+// document.
+type CreateVaultNoteRequest struct {
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	Encrypted *conceal.Bytes
+}
+
+func (r *CreateVaultNoteRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// GetVaultNoteRequest carries the values needed to fetch a document's note.
+type GetVaultNoteRequest struct {
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *GetVaultNoteRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// UpdateVaultNoteRequest carries the values needed to update a note.
+type UpdateVaultNoteRequest struct {
+	ID        records.VaultNotesAuto
+	User      users.Identity
+	Vault     records.VaultsUnique
+	Document  string
+	Encrypted *conceal.Bytes
+}
+
+func (r *UpdateVaultNoteRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("note must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+	return nil
+}
+
+// DeleteVaultNoteRequest carries the values needed to delete a note.
+type DeleteVaultNoteRequest struct {
+	ID       records.VaultNotesAuto
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *DeleteVaultNoteRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+	if r.ID <= 0 {
+		return errors.New("note must be set")
+	}
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
 	return nil
 }

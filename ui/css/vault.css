@@ -73,8 +73,8 @@
 /* Documents list */
 .middle.vault > .documents {
   padding: 1.25rem 1.5rem 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
 }
 
@@ -158,6 +158,7 @@
   border-color: var(--primary);
 }
 
+.middle.vault .weblink-menu-btn,
 .middle.vault .password-menu-btn {
   flex: 0 0 auto;
   display: inline-flex;
@@ -175,17 +176,20 @@
   transition: color 140ms ease, background-color 140ms ease;
 }
 
+.middle.vault .weblink-menu-btn img,
 .middle.vault .password-menu-btn img {
   width: 100%;
   height: 100%;
   filter: invert(1);
 }
 
+.middle.vault .weblink-menu-btn:hover,
 .middle.vault .password-menu-btn:hover {
   color: var(--primary);
   background: var(--surface-raised);
 }
 
+.middle.vault .weblink-menu,
 .middle.vault .password-menu {
   flex-basis: 100%;
 }

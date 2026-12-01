@@ -45,6 +45,31 @@ type Vaults interface {
 	ListPasswords(scope.C, *sitecontent.ListVaultPasswordsRequest) ([]*sitecontent.VaultPassword, error)
 	UpdatePassword(scope.C, *sitecontent.UpdateVaultPasswordRequest) error
 	DeletePassword(scope.C, *sitecontent.DeleteVaultPasswordRequest) error
+
+	// documents > weblinks
+	CreateWeblink(scope.C, *sitecontent.CreateVaultWeblinkRequest) (records.VaultWeblinksAuto, error)
+	GetWeblink(scope.C, *sitecontent.GetVaultWeblinkRequest) (*sitecontent.VaultWeblink, error)
+	ListWeblinks(scope.C, *sitecontent.ListVaultWeblinksRequest) ([]*sitecontent.VaultWeblink, error)
+	UpdateWeblink(scope.C, *sitecontent.UpdateVaultWeblinkRequest) error
+	DeleteWeblink(scope.C, *sitecontent.DeleteVaultWeblinkRequest) error
+
+	// documents > usernames
+	CreateUsername(scope.C, *sitecontent.CreateVaultUsernameRequest) (records.VaultUsernamesAuto, error)
+	GetUsername(scope.C, *sitecontent.GetVaultUsernameRequest) (*sitecontent.VaultUsername, error)
+	UpdateUsername(scope.C, *sitecontent.UpdateVaultUsernameRequest) error
+	DeleteUsername(scope.C, *sitecontent.DeleteVaultUsernameRequest) error
+
+	// documents > keyvals
+	CreateKeyval(scope.C, *sitecontent.CreateVaultKeyvalRequest) (records.VaultKeyvalsAuto, error)
+	GetKeyval(scope.C, *sitecontent.GetVaultKeyvalRequest) (*sitecontent.VaultKeyval, error)
+	UpdateKeyval(scope.C, *sitecontent.UpdateVaultKeyvalRequest) error
+	DeleteKeyval(scope.C, *sitecontent.DeleteVaultKeyvalRequest) error
+
+	// documents > note
+	CreateNote(scope.C, *sitecontent.CreateVaultNoteRequest) (records.VaultNotesAuto, error)
+	GetNote(scope.C, *sitecontent.GetVaultNoteRequest) (*sitecontent.VaultNote, error)
+	UpdateNote(scope.C, *sitecontent.UpdateVaultNoteRequest) error
+	DeleteNote(scope.C, *sitecontent.DeleteVaultNoteRequest) error
 }
 
 type vaultsql struct {
@@ -418,6 +443,7 @@ func (s *vaultsql) ListDocuments(ctx scope.C, request *sitecontent.ListVaultDocu
 		vd.id,
 		vd.label,
 		vd.slug,
+		exists(select 1 from vault_weblinks w where w.vdid = vd.id) as has_weblinks,
 		exists(select 1 from vault_passwords p where p.vdid = vd.id) as has_passwords
 	from vault_documents vd
 	join vaults v on v.id = vd.vaults_id
@@ -429,10 +455,11 @@ func (s *vaultsql) ListDocuments(ctx scope.C, request *sitecontent.ListVaultDocu
 
 	f := func(scan litesql.ScanFunc) (*sitecontent.VaultDocumentListing, error) {
 		listing := new(sitecontent.VaultDocumentListing)
-		var hasPasswords int
-		if err := scan(&listing.ID, &listing.Label, &listing.Slug, &hasPasswords); err != nil {
+		var hasWeblinks, hasPasswords int
+		if err := scan(&listing.ID, &listing.Label, &listing.Slug, &hasWeblinks, &hasPasswords); err != nil {
 			return nil, err
 		}
+		listing.HasWeblinks = hasWeblinks > 0
 		listing.HasPasswords = hasPasswords > 0
 		return listing, nil
 	}
@@ -504,12 +531,108 @@ func (s *vaultsql) GetDocument(ctx scope.C, request *sitecontent.GetVaultDocumen
 		return nil, fmt.Errorf("unable to get passwords: %w", perr)
 	}
 
+	const weblinksSQL = `
+	select id, v
+	from vault_weblinks
+	where vdid = ?
+	order by id asc`
+
+	scanWeblink := func(scan litesql.ScanFunc) (*sitecontent.VaultWeblink, error) {
+		w := new(sitecontent.VaultWeblink)
+		var v []byte
+		if err := scan(&w.ID, &v); err != nil {
+			return nil, err
+		}
+		w.V = conceal.NewBytes(v)
+		return w, nil
+	}
+
+	weblinks, werr := litesql.QueryRows(ctx, tx, scanWeblink, weblinksSQL, doc.ID)
+	if werr != nil {
+		return nil, fmt.Errorf("unable to get weblinks: %w", werr)
+	}
+
+	const usernamesSQL = `
+	select id, v
+	from vault_usernames
+	where vdid = ?
+	order by id asc`
+
+	scanUsername := func(scan litesql.ScanFunc) (*sitecontent.VaultUsername, error) {
+		u := new(sitecontent.VaultUsername)
+		var v []byte
+		if err := scan(&u.ID, &v); err != nil {
+			return nil, err
+		}
+		u.V = conceal.NewBytes(v)
+		return u, nil
+	}
+
+	usernames, uerr := litesql.QueryRows(ctx, tx, scanUsername, usernamesSQL, doc.ID)
+	if uerr != nil {
+		return nil, fmt.Errorf("unable to get usernames: %w", uerr)
+	}
+
+	const keyvalsSQL = `
+	select id, k, v
+	from vault_keyvals
+	where vdid = ?
+	order by id asc`
+
+	scanKeyval := func(scan litesql.ScanFunc) (*sitecontent.VaultKeyval, error) {
+		kv := new(sitecontent.VaultKeyval)
+		var k string
+		var v []byte
+		if err := scan(&kv.ID, &k, &v); err != nil {
+			return nil, err
+		}
+		kv.K = conceal.New(k)
+		kv.V = conceal.NewBytes(v)
+		return kv, nil
+	}
+
+	keyvals, kerr := litesql.QueryRows(ctx, tx, scanKeyval, keyvalsSQL, doc.ID)
+	if kerr != nil {
+		return nil, fmt.Errorf("unable to get key values: %w", kerr)
+	}
+
+	const noteSQL = `
+	select id, v
+	from vault_notes
+	where vdid = ?
+	order by id asc
+	limit 1`
+
+	scanNote := func(scan litesql.ScanFunc) (*sitecontent.VaultNote, error) {
+		n := new(sitecontent.VaultNote)
+		var v []byte
+		if err := scan(&n.ID, &v); err != nil {
+			return nil, err
+		}
+		n.V = conceal.NewBytes(v)
+		return n, nil
+	}
+
+	notes, nerr := litesql.QueryRows(ctx, tx, scanNote, noteSQL, doc.ID)
+	if nerr != nil {
+		return nil, fmt.Errorf("unable to get note: %w", nerr)
+	}
+
+	var note *sitecontent.VaultNote
+	if len(notes) > 0 {
+		note = notes[0]
+	}
+
 	return &sitecontent.VaultDocument{
 		ID:           doc.ID,
 		Label:        doc.Label,
 		Slug:         doc.Slug,
 		Modification: doc.Modification,
+		Weblinks:     weblinks,
+		Usernames:    usernames,
 		Passwords:    passwords,
+		Keyvals:      keyvals,
+		Note:         note,
 	}, nil
 }
 
@@ -712,6 +835,600 @@ func (s *vaultsql) DeletePassword(ctx scope.C, request *sitecontent.DeleteVaultP
 		request.User,
 	); err != nil {
 		return fmt.Errorf("unable to delete password: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) CreateWeblink(ctx scope.C, request *sitecontent.CreateVaultWeblinkRequest) (records.VaultWeblinksAuto, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, fmt.Errorf("unable to create weblink: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	insert into vault_weblinks (vdid, v)
+	select vd.id, ?
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?`
+
+	id, rerr := s.ldb.ExecID(ctx, tx, statement,
+		request.Encrypted.Unveil(),
+		request.Vault,
+		request.Document,
+		request.User,
+	)
+	if rerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to create weblink: %w", rerr)
+	}
+
+	return records.VaultWeblinksAuto(id), tx.Commit()
+}
+
+func (s *vaultsql) GetWeblink(ctx scope.C, request *sitecontent.GetVaultWeblinkRequest) (*sitecontent.VaultWeblink, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get weblink: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select w.id, w.v
+	from vault_weblinks w
+	join vault_documents vd on vd.id = w.vdid
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		w.id = ? and
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?
+	limit 1`
+
+	scanWeblink := func(scan litesql.ScanFunc) (*sitecontent.VaultWeblink, error) {
+		w := new(sitecontent.VaultWeblink)
+		var v []byte
+		if err := scan(&w.ID, &v); err != nil {
+			return nil, err
+		}
+		w.V = conceal.NewBytes(v)
+		return w, nil
+	}
+
+	rows, werr := litesql.QueryRows(ctx, tx, scanWeblink, statement,
+		request.ID, request.Vault, request.Document, request.User,
+	)
+	if werr != nil {
+		return nil, fmt.Errorf("unable to get weblink: %w", werr)
+	}
+	if len(rows) == 0 {
+		return nil, nil //nolint:nilnil
+	}
+	return rows[0], nil
+}
+
+func (s *vaultsql) ListWeblinks(ctx scope.C, request *sitecontent.ListVaultWeblinksRequest) ([]*sitecontent.VaultWeblink, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to list weblinks: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select w.id, w.v
+	from vault_weblinks w
+	where w.vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)
+	order by w.id asc`
+
+	f := func(scan litesql.ScanFunc) (*sitecontent.VaultWeblink, error) {
+		w := new(sitecontent.VaultWeblink)
+		var v []byte
+		if err := scan(&w.ID, &v); err != nil {
+			return nil, err
+		}
+		w.V = conceal.NewBytes(v)
+		return w, nil
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement, request.Vault, request.Document, request.User)
+}
+
+func (s *vaultsql) UpdateWeblink(ctx scope.C, request *sitecontent.UpdateVaultWeblinkRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to update weblink: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	update vault_weblinks
+	set v = ?
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Encrypted.Unveil(),
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to update weblink: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) DeleteWeblink(ctx scope.C, request *sitecontent.DeleteVaultWeblinkRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete weblink: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	delete from vault_weblinks
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to delete weblink: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) CreateUsername(ctx scope.C, request *sitecontent.CreateVaultUsernameRequest) (records.VaultUsernamesAuto, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, fmt.Errorf("unable to create username: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	insert into vault_usernames (vdid, v)
+	select vd.id, ?
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?`
+
+	id, rerr := s.ldb.ExecID(ctx, tx, statement,
+		request.Encrypted.Unveil(),
+		request.Vault,
+		request.Document,
+		request.User,
+	)
+	if rerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to create username: %w", rerr)
+	}
+
+	return records.VaultUsernamesAuto(id), tx.Commit()
+}
+
+func (s *vaultsql) GetUsername(ctx scope.C, request *sitecontent.GetVaultUsernameRequest) (*sitecontent.VaultUsername, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get username: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select u.id, u.v
+	from vault_usernames u
+	join vault_documents vd on vd.id = u.vdid
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		u.id = ? and
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?
+	limit 1`
+
+	scanUsername := func(scan litesql.ScanFunc) (*sitecontent.VaultUsername, error) {
+		u := new(sitecontent.VaultUsername)
+		var v []byte
+		if err := scan(&u.ID, &v); err != nil {
+			return nil, err
+		}
+		u.V = conceal.NewBytes(v)
+		return u, nil
+	}
+
+	rows, uerr := litesql.QueryRows(ctx, tx, scanUsername, statement,
+		request.ID, request.Vault, request.Document, request.User,
+	)
+	if uerr != nil {
+		return nil, fmt.Errorf("unable to get username: %w", uerr)
+	}
+	if len(rows) == 0 {
+		return nil, nil //nolint:nilnil
+	}
+	return rows[0], nil
+}
+
+func (s *vaultsql) UpdateUsername(ctx scope.C, request *sitecontent.UpdateVaultUsernameRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to update username: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	update vault_usernames
+	set v = ?
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Encrypted.Unveil(),
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to update username: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) DeleteUsername(ctx scope.C, request *sitecontent.DeleteVaultUsernameRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete username: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	delete from vault_usernames
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to delete username: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) CreateKeyval(ctx scope.C, request *sitecontent.CreateVaultKeyvalRequest) (records.VaultKeyvalsAuto, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, fmt.Errorf("unable to create key value: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	insert into vault_keyvals (vdid, k, v)
+	select vd.id, ?, ?
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?`
+
+	id, rerr := s.ldb.ExecID(ctx, tx, statement,
+		request.Key,
+		request.Encrypted.Unveil(),
+		request.Vault,
+		request.Document,
+		request.User,
+	)
+	if rerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to create key value: %w", rerr)
+	}
+
+	return records.VaultKeyvalsAuto(id), tx.Commit()
+}
+
+func (s *vaultsql) GetKeyval(ctx scope.C, request *sitecontent.GetVaultKeyvalRequest) (*sitecontent.VaultKeyval, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get key value: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select kv.id, kv.k, kv.v
+	from vault_keyvals kv
+	join vault_documents vd on vd.id = kv.vdid
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		kv.id = ? and
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?
+	limit 1`
+
+	scanKeyval := func(scan litesql.ScanFunc) (*sitecontent.VaultKeyval, error) {
+		kv := new(sitecontent.VaultKeyval)
+		var k string
+		var v []byte
+		if err := scan(&kv.ID, &k, &v); err != nil {
+			return nil, err
+		}
+		kv.K = conceal.New(k)
+		kv.V = conceal.NewBytes(v)
+		return kv, nil
+	}
+
+	rows, kerr := litesql.QueryRows(ctx, tx, scanKeyval, statement,
+		request.ID, request.Vault, request.Document, request.User,
+	)
+	if kerr != nil {
+		return nil, fmt.Errorf("unable to get key value: %w", kerr)
+	}
+	if len(rows) == 0 {
+		return nil, nil //nolint:nilnil
+	}
+	return rows[0], nil
+}
+
+func (s *vaultsql) UpdateKeyval(ctx scope.C, request *sitecontent.UpdateVaultKeyvalRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to update key value: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	update vault_keyvals
+	set k = ?, v = ?
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Key,
+		request.Encrypted.Unveil(),
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to update key value: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) DeleteKeyval(ctx scope.C, request *sitecontent.DeleteVaultKeyvalRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete key value: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	delete from vault_keyvals
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to delete key value: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) CreateNote(ctx scope.C, request *sitecontent.CreateVaultNoteRequest) (records.VaultNotesAuto, error) {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return litesql.TxFailure, fmt.Errorf("unable to create note: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	insert into vault_notes (vdid, v)
+	select vd.id, ?
+	from vault_documents vd
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?`
+
+	id, rerr := s.ldb.ExecID(ctx, tx, statement,
+		request.Encrypted.Unveil(),
+		request.Vault,
+		request.Document,
+		request.User,
+	)
+	if rerr != nil {
+		return litesql.ExecFailure, fmt.Errorf("unable to create note: %w", rerr)
+	}
+
+	return records.VaultNotesAuto(id), tx.Commit()
+}
+
+func (s *vaultsql) GetNote(ctx scope.C, request *sitecontent.GetVaultNoteRequest) (*sitecontent.VaultNote, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to get note: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select n.id, n.v
+	from vault_notes n
+	join vault_documents vd on vd.id = n.vdid
+	join vaults v on v.id = vd.vaults_id
+	join vault_members vm on vm.vaults_id = v.id
+	where
+		v.uid = ? and
+		vd.slug = ? and
+		vm.users_id = ?
+	limit 1`
+
+	scanNote := func(scan litesql.ScanFunc) (*sitecontent.VaultNote, error) {
+		n := new(sitecontent.VaultNote)
+		var v []byte
+		if err := scan(&n.ID, &v); err != nil {
+			return nil, err
+		}
+		n.V = conceal.NewBytes(v)
+		return n, nil
+	}
+
+	rows, nerr := litesql.QueryRows(ctx, tx, scanNote, statement,
+		request.Vault, request.Document, request.User,
+	)
+	if nerr != nil {
+		return nil, fmt.Errorf("unable to get note: %w", nerr)
+	}
+	if len(rows) == 0 {
+		return nil, nil //nolint:nilnil
+	}
+	return rows[0], nil
+}
+
+func (s *vaultsql) UpdateNote(ctx scope.C, request *sitecontent.UpdateVaultNoteRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to update note: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	update vault_notes
+	set v = ?
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Encrypted.Unveil(),
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to update note: %w", err)
+	}
+
+	return tx.Commit()
+}
+
+func (s *vaultsql) DeleteNote(ctx scope.C, request *sitecontent.DeleteVaultNoteRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to delete note: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	delete from vault_notes
+	where id = ? and vdid in (
+		select vd.id
+		from vault_documents vd
+		join vaults v on v.id = vd.vaults_id
+		join vault_members vm on vm.vaults_id = v.id
+		where
+			v.uid = ? and
+			vd.slug = ? and
+			vm.users_id = ?
+	)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.ID,
+		request.Vault,
+		request.Document,
+		request.User,
+	); err != nil {
+		return fmt.Errorf("unable to delete note: %w", err)
 	}
 
 	return tx.Commit()

@@ -1,0 +1,27 @@
+{{define "vault_username_edit_form"}}
+<li class="username-row editing">
+  <form
+    class="username-edit-form"
+    hx-put="/internal/vault/username/update/{{.Vault}}/{{.Document}}/{{.ID}}"
+    hx-target="closest .username-row"
+    hx-swap="outerHTML"
+  >
+    <div class="form-row">
+      <input
+        type="text" name="username"
+        class="username-input"
+        value="{{.Username}}"
+        autocomplete="off"
+        data-1p-ignore
+        data-lpignore="true"
+        data-form-type="other"
+        data-bwignore="true"
+        required
+        autofocus
+        maxlength="256">
+      <button type="submit" class="submit">Update</button>
+    </div>
+    <span id="error"></span>
+  </form>
+</li>
+{{end}}

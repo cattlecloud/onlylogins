@@ -1,0 +1,28 @@
+{{define "vault_note_form"}}
+<form
+  class="add-note-form"
+  hx-post="/internal/vault/note/create/{{.Vault}}/{{.Document}}"
+>
+  <div class="form-row">
+    <textarea
+      name="note"
+      class="note-input"
+      placeholder="write your note..."
+      autocomplete="off"
+      data-1p-ignore
+      data-lpignore="true"
+      data-form-type="other"
+      data-bwignore="true"
+      required
+      autofocus
+      maxlength="6000"></textarea>
+  </div>
+  <div class="form-row">
+    <button type="submit" class="submit">Save</button>
+    <button type="button" class="cancel"
+      onclick="document.getElementById('note-form-container').innerHTML=''"
+    >Cancel</button>
+  </div>
+  <span id="error"></span>
+</form>
+{{end}}

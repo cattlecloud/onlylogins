@@ -16,6 +16,84 @@
   <script src="/ui/scripts/secrets.js" defer></script>
 
   <div class="doc-body">
+    <section class="doc-section" id="weblinks">
+      <div class="section-header">
+        <h2>Website links</h2>
+        <button
+          class="add-btn"
+          hx-get="/internal/vault/weblink/add/{{.Section.Vault.UID}}/{{.Section.Document.Slug}}"
+          hx-target="#weblinks-form-container"
+          hx-swap="innerHTML"
+        >+ Weblink</button>
+      </div>
+      <div id="weblinks-form-container"></div>
+      <ul id="weblinks-list" class="fields weblinks">
+        {{if .Section.Document.Weblinks}}
+          {{range .Section.Document.Weblinks}}
+          {{$u := .Unlock $.Section.Cypher}}
+          <li class="weblink-row" data-value="{{$u}}">
+            <a class="weblink-value" href="{{$u}}" target="_blank" rel="noopener noreferrer">{{$u}}</a>
+            <span class="weblink-actions">
+              <button type="button" class="weblink-copy-btn" title="Copy"><img src="/ui/images/copy.svg" alt="Copy"></button>
+              <button class="weblink-edit-btn"
+                hx-get="/internal/vault/weblink/edit/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.ID}}"
+                hx-target="closest .weblink-row"
+                hx-swap="outerHTML"
+                title="Edit"><img src="/ui/images/pencil.svg" alt="Edit"></button>
+              <button class="weblink-delete-btn"
+                hx-delete="/internal/vault/weblink/delete/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.ID}}"
+                hx-confirm="Delete this weblink?"
+                hx-target="closest .weblink-row"
+                hx-swap="delete"
+                title="Delete"><img src="/ui/images/delete.svg" alt="Delete"></button>
+            </span>
+          </li>
+          {{end}}
+        {{else}}
+          <li class="empty-li"><p class="empty">No web links yet. Add one to keep the site URL handy.</p></li>
+        {{end}}
+      </ul>
+    </section>
+
+    <section class="doc-section" id="usernames">
+      <div class="section-header">
+        <h2>Usernames</h2>
+        <button
+          class="add-btn"
+          hx-get="/internal/vault/username/add/{{.Section.Vault.UID}}/{{.Section.Document.Slug}}"
+          hx-target="#usernames-form-container"
+          hx-swap="innerHTML"
+        >+ Username</button>
+      </div>
+      <div id="usernames-form-container"></div>
+      <ul id="usernames-list" class="fields usernames">
+        {{if .Section.Document.Usernames}}
+          {{range .Section.Document.Usernames}}
+          {{$u := .Unlock $.Section.Cypher}}
+          <li class="username-row" data-value="{{$u}}">
+            <code class="username-value">{{$u}}</code>
+            <span class="username-actions">
+              <button type="button" class="username-copy-btn" title="Copy"><img src="/ui/images/copy.svg" alt="Copy"></button>
+              <button class="username-edit-btn"
+                hx-get="/internal/vault/username/edit/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.ID}}"
+                hx-target="closest .username-row"
+                hx-swap="outerHTML"
+                title="Edit"><img src="/ui/images/pencil.svg" alt="Edit"></button>
+              <button class="username-delete-btn"
+                hx-delete="/internal/vault/username/delete/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.ID}}"
+                hx-confirm="Delete this username?"
+                hx-target="closest .username-row"
+                hx-swap="delete"
+                title="Delete"><img src="/ui/images/delete.svg" alt="Delete"></button>
+            </span>
+          </li>
+          {{end}}
+        {{else}}
+          <li class="empty-li"><p class="empty">No usernames yet. Add one to fill in a sign-in form faster.</p></li>
+        {{end}}
+      </ul>
+    </section>
+
     <section class="doc-section" id="passwords">
       <div class="section-header">
         <h2>Passwords</h2>
@@ -54,6 +132,85 @@
           <li class="empty-li"><p class="empty">No passwords yet. Add one to store the login for this account.</p></li>
         {{end}}
       </ul>
+    </section>
+
+    <section class="doc-section" id="keyvals">
+      <div class="section-header">
+        <h2>Key values</h2>
+        <button
+          class="add-btn"
+          hx-get="/internal/vault/keyval/add/{{.Section.Vault.UID}}/{{.Section.Document.Slug}}"
+          hx-target="#keyvals-form-container"
+          hx-swap="innerHTML"
+        >+ Key value</button>
+      </div>
+      <div id="keyvals-form-container"></div>
+      <ul id="keyvals-list" class="fields keyvals">
+        {{if .Section.Document.Keyvals}}
+          {{range .Section.Document.Keyvals}}
+          {{$u := .Unlock $.Section.Cypher}}
+          <li class="keyval-row" data-value="{{$u}}">
+            <span class="keyval-key" title="{{.K.Unveil}}">{{.K.Unveil}}</span>
+            <code class="keyval-value">{{Mask $u}}</code>
+            <span class="keyval-actions">
+              <button type="button" class="keyval-copy-btn" title="Copy"><img src="/ui/images/copy.svg" alt="Copy"></button>
+              <button type="button" class="keyval-show-btn" title="Show"><img src="/ui/images/show.svg" alt="Show"></button>
+              <button class="keyval-edit-btn"
+                hx-get="/internal/vault/keyval/edit/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.ID}}"
+                hx-target="closest .keyval-row"
+                hx-swap="outerHTML"
+                title="Edit"><img src="/ui/images/pencil.svg" alt="Edit"></button>
+              <button class="keyval-delete-btn"
+                hx-delete="/internal/vault/keyval/delete/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.ID}}"
+                hx-confirm="Delete this key/value pair?"
+                hx-target="closest .keyval-row"
+                hx-swap="delete"
+                title="Delete"><img src="/ui/images/delete.svg" alt="Delete"></button>
+            </span>
+          </li>
+          {{end}}
+        {{else}}
+          <li class="empty-li"><p class="empty">No key/value pairs yet. Add one for recovery codes or API keys.</p></li>
+        {{end}}
+      </ul>
+    </section>
+
+    <section class="doc-section" id="note">
+      <div class="section-header">
+        <h2>Note</h2>
+        <button
+          id="note-add-btn"
+          class="add-btn"
+          hx-get="/internal/vault/note/add/{{.Section.Vault.UID}}/{{.Section.Document.Slug}}"
+          hx-target="#note-form-container"
+          hx-swap="innerHTML"
+          {{if .Section.Document.Note}}hidden{{end}}
+        >+ Note</button>
+      </div>
+      <div id="note-form-container"></div>
+      {{if .Section.Document.Note}}
+        <div class="note-area">
+          <div class="note-panel" data-note="{{.Section.Document.Note.Unlock $.Section.Cypher}}">
+            <button type="button" class="note-reveal-btn">Show note</button>
+            <div class="note-content" hidden></div>
+          </div>
+          <div class="note-actions" hidden>
+            <button class="note-edit-btn"
+              hx-get="/internal/vault/note/edit/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.Section.Document.Note.ID}}"
+              hx-target="closest .note-area"
+              hx-swap="outerHTML"
+              title="Edit"><img src="/ui/images/pencil.svg" alt="Edit"></button>
+            <button class="note-delete-btn"
+              hx-delete="/internal/vault/note/delete/{{$.Section.Vault.UID}}/{{$.Section.Document.Slug}}/{{.Section.Document.Note.ID}}"
+              hx-confirm="Delete this note?"
+              hx-target="closest .note-area"
+              hx-swap="delete"
+              title="Delete"><img src="/ui/images/delete.svg" alt="Delete"></button>
+          </div>
+        </div>
+      {{else}}
+        <p class="empty">No note yet. Add one for anything that does not fit a field.</p>
+      {{end}}
     </section>
 
     <section class="danger-zone">
