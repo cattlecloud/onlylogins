@@ -425,6 +425,48 @@ func TestVaults_CreateDocument_SharedQuota(t *testing.T) {
 	must.ErrorIs(t, err, ErrQuotaExceeded)
 }
 
+func TestVaults_Rename(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	stranger, _ := insertPassphraseUser(t, ctx, db, "stranger", "stranger-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	// a non-owner cannot rename the vault
+	rerr := v.Rename(ctx, &sitecontent.RenameVaultRequest{
+		Vault: uid,
+		Owner: stranger,
+		Label: "Hacked",
+	})
+	must.Error(t, rerr)
+
+	// the owner renames the vault
+	must.NoError(t, v.Rename(ctx, &sitecontent.RenameVaultRequest{
+		Vault: uid,
+		Owner: owner,
+		Label: "Household",
+	}))
+
+	vault, gerr := v.Get(ctx, owner, uid)
+	must.NoError(t, gerr)
+	must.Eq(t, "Household", vault.Label)
+}
+
 func TestVaults_Lifecycle(t *testing.T) {
 	t.Parallel()
 

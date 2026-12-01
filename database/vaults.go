@@ -24,6 +24,7 @@ type Vaults interface {
 	Create(scope.C, *sitecontent.CreateVaultRequest) error
 	List(scope.C, users.Identity) ([]*sitecontent.VaultListing, error)
 	Get(scope.C, users.Identity, records.VaultsUnique) (*sitecontent.Vault, error)
+	Rename(scope.C, *sitecontent.RenameVaultRequest) error
 	Delete(scope.C, *sitecontent.DeleteVaultRequest) error
 
 	// membership
@@ -187,6 +188,37 @@ func (s *vaultsql) Get(ctx scope.C, user users.Identity, uid records.VaultsUniqu
 	}
 
 	return litesql.QueryRow(ctx, tx, f, statement, uid, user)
+}
+
+func (s *vaultsql) Rename(ctx scope.C, request *sitecontent.RenameVaultRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to rename vault: %w", xerr)
+	}
+	defer done()
+
+	// only an owner of the vault may rename it; the uid (and therefore the
+	// URL) is unchanged, so only the label is updated.
+	const statement = `
+	update vaults
+	set label = ?
+	where
+		uid = ? and
+		exists (
+			select 1 from vault_members vm
+			where
+				vm.vaults_id = vaults.id and
+				vm.users_id = ? and
+				vm.roles_id = ?
+		)`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		request.Label, request.Vault, request.Owner, records.VaultRoleOwner,
+	); err != nil {
+		return fmt.Errorf("unable to rename vault: %w", err)
+	}
+
+	return tx.Commit()
 }
 
 func (s *vaultsql) Delete(ctx scope.C, request *sitecontent.DeleteVaultRequest) error {
