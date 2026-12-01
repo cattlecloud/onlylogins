@@ -173,6 +173,7 @@ func TestVaults_RemoveMember(t *testing.T) {
 	must.NoError(t, merr)
 	must.Len(t, 1, members)
 	must.Eq(t, "owner", members[0].Username)
+	must.Eq(t, "owner@example.com", members[0].Email)
 }
 
 func TestVaults_DeleteDocument(t *testing.T) {

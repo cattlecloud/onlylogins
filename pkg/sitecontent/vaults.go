@@ -206,6 +206,7 @@ func (r *AcceptInvitationRequest) Validate() error {
 // VaultMember describes a member of a vault.
 type VaultMember struct {
 	Username string
+	Email    string
 	Role     records.VaultRolesEnum
 }
 
