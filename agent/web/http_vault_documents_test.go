@@ -4,6 +4,7 @@
 package web
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -145,4 +146,49 @@ func TestVaultDocument_Delete(t *testing.T) {
 	})
 	must.NoError(t, err)
 	must.Len(t, 0, docs)
+}
+
+func TestVaultDocuments_Create_AtDocumentLimit(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	ctx, cancel := scope.TTL(testwait)
+	t.Cleanup(cancel)
+
+	// fill the free-plan document limit with vault documents
+	for i := range 256 {
+		_, err := store.Vaults().CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+			User:  mocks.Nobody,
+			Vault: uid,
+			Label: fmt.Sprintf("doc-%03d", i),
+			Slug:  fmt.Sprintf("doc-%03d", i),
+		})
+		must.NoError(t, err)
+	}
+
+	handler := &vaultDocumentsHTTP{
+		log:   ulog.New("test"),
+		store: store,
+	}
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}/documents", ss).Methods(http.MethodPost)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestPost(t, "/vaults/"+string(uid)+"/documents", cookie, url.Values{
+		"label": {"overflow"},
+	})
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	// the quota violation surfaces as a friendly inline error, not a 500
+	must.Eq(t, http.StatusOK, w.Code)
+	must.StrContains(t, w.Body.String(), `<span id="error" hx-swap-oob="true">`)
+	must.StrContains(t, w.Body.String(), "you have reached your plan&#39;s document limit")
 }

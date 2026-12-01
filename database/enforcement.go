@@ -57,10 +57,16 @@ func (e *enforcement) quotas(ctx scope.C, tx *sql.Tx, user users.Identity) error
 	select
 		standings.id,
 		plans.docs_limit,
-		(select count(d.id)
-		 from documents d
-		 join folders f on f.id = d.folders_id
-		 where f.users_id = users.id)
+		(
+			(select count(d.id)
+			 from documents d
+			 join folders f on f.id = d.folders_id
+			 where f.users_id = users.id)
+			+
+			(select count(vd.id)
+			 from vault_documents vd
+			 where vd.users_id = users.id)
+		)
 	from users
 		join standings on users.standings_id = standings.id
 		join plans on users.plans_id = plans.id
