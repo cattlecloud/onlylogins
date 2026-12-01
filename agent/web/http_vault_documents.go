@@ -80,7 +80,7 @@ func (h *vaultDocumentsHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Re
 	}
 
 	if _, derr := h.store.Vaults().CreateDocument(ctx, request); derr != nil {
-		return abort(h.log, w, derr)
+		return quota(h.log, w, derr, "")
 	}
 
 	return htmx.SetRedirect(w, vaultDocumentPath(vault, request.Slug))

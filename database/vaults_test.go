@@ -4,6 +4,7 @@
 package database
 
 import (
+	"fmt"
 	"testing"
 
 	"cattlecloud.net/onlylogins/database/records"
@@ -337,6 +338,91 @@ func TestVaults_Items(t *testing.T) {
 	must.Len(t, 0, doc.Usernames)
 	must.Len(t, 0, doc.Keyvals)
 	must.Nil(t, doc.Note)
+}
+
+func TestVaults_CreateDocument_Quota(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	// fill the free-plan document limit with vault documents
+	for i := range 256 {
+		_, err := v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+			User:  owner,
+			Vault: uid,
+			Label: fmt.Sprintf("doc-%03d", i),
+			Slug:  fmt.Sprintf("doc-%03d", i),
+		})
+		must.NoError(t, err)
+	}
+
+	// the next vault document exceeds the plan limit
+	_, err := v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "overflow",
+		Slug:  "overflow",
+	})
+	must.ErrorIs(t, err, ErrQuotaExceeded)
+}
+
+func TestVaults_CreateDocument_SharedQuota(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	// 255 personal documents + 1 vault document reaches the shared limit
+	for i := range 255 {
+		insertDocument(t, ctx, db, owner, fmt.Sprintf("personal-%03d", i))
+	}
+	_, err := v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "bank",
+		Slug:  "bank",
+	})
+	must.NoError(t, err)
+
+	// the shared pool is exhausted, so another vault document is refused
+	_, err = v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "overflow",
+		Slug:  "overflow",
+	})
+	must.ErrorIs(t, err, ErrQuotaExceeded)
 }
 
 func TestVaults_Lifecycle(t *testing.T) {

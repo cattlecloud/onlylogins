@@ -74,12 +74,14 @@ type Vaults interface {
 
 type vaultsql struct {
 	log *ulog.Log
+	enf *enforcement
 	ldb *litesql.LiteDB
 }
 
 func (s *store) Vaults() Vaults {
 	return &vaultsql{
 		log: ulog.New("database/vaults"),
+		enf: enforcements(s.ldb),
 		ldb: s.ldb,
 	}
 }
@@ -407,6 +409,11 @@ func (s *vaultsql) CreateDocument(ctx scope.C, request *sitecontent.CreateVaultD
 		return litesql.TxFailure, fmt.Errorf("unable to create document: %w", xerr)
 	}
 	defer done()
+
+	// enforce quota on number of documents (shared pool with personal docs)
+	if err := s.enf.quotas(ctx, tx, request.User); err != nil {
+		return litesql.ExecFailure, err
+	}
 
 	const statement = `
 	insert into vault_documents (vaults_id, users_id, label, slug)
