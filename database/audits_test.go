@@ -29,10 +29,9 @@ func TestAudits_Record(t *testing.T) {
 		err := a.Record(ctx, request, true)
 		must.NoError(t, err)
 
-		logins, bogus, cerr := a.Count(ctx)
+		logins, cerr := a.Count(ctx)
 		must.NoError(t, cerr)
 		must.Eq(t, 1, logins)
-		must.Eq(t, 0, bogus)
 	})
 
 	t.Run("failure", func(t *testing.T) {
@@ -45,29 +44,10 @@ func TestAudits_Record(t *testing.T) {
 		err := a.Record(ctx, request, false)
 		must.NoError(t, err)
 
-		logins, bogus, cerr := a.Count(ctx)
+		logins, cerr := a.Count(ctx)
 		must.NoError(t, cerr)
 		must.Eq(t, 2, logins)
-		must.Eq(t, 0, bogus)
 	})
-}
-
-func TestAudits_RecordBogus(t *testing.T) {
-	t.Parallel()
-
-	db, ctx := openTestDB(t)
-	a := db.Audit()
-
-	err := a.RecordBogus(ctx, &users.LoginRequest{
-		UserAgent: "TestUA/1.0",
-		IP:        "127.0.0.1",
-	})
-	must.NoError(t, err)
-
-	logins, bogus, cerr := a.Count(ctx)
-	must.NoError(t, cerr)
-	must.Eq(t, 0, logins)
-	must.Eq(t, 1, bogus)
 }
 
 func TestAudits_History(t *testing.T) {

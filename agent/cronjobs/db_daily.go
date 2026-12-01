@@ -61,7 +61,7 @@ func (c *DailyDBM) Start() *crons.RunMetric {
 		c.log.E.Fmt("failed to prune audit records: %v", err)
 		return crons.Failure(start)
 	}
-	c.log.I.Fmt("pruned old login and bogus attempts")
+	c.log.I.Fmt("pruned old login attempts")
 
 	// expire stripe events more than two months old
 	events, eerr := c.store.Stripe().PruneEvents(ctx, expireStripe)

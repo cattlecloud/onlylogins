@@ -101,20 +101,6 @@ create table if not exists logins (
 
 create index if not exists idx_logins_users_id on logins(users_id);
 
-create table if not exists bogus (
-    id integer primary key autoincrement,
-    -- auto
-
-    ip text check(length(ip) > 0 and length(ip) < 64) not null,
-    -- the ip address of the client
-
-    ua text check(length(ua) < 512) not null,
-    -- the user agent of the client
-
-    creation integer default (unixepoch('now')) not null
-    -- timestamp of the login attempt
-) strict;
-
 create table if not exists folders (
     id integer primary key autoincrement,
     -- auto
@@ -236,8 +222,6 @@ create table if not exists keyvals (
 
     foreign key (did) references documents(id) on delete cascade
 ) strict;
-
-create index if not exists idx_keyvals_did on keyvals(did);
 
 create table if not exists notes (
     id integer primary key autoincrement,
@@ -476,3 +460,17 @@ begin
     insert into passphraseupdates (users_id)
     values (new.users_id);
 end;
+
+-- 2026-12-01: remove the bogus table; attempts to log in as a nonexistent
+-- username are now tracked with the ol_logins_bogus_total metrics counter.
+drop table if exists bogus;
+
+-- 2026-12-01: add indexes for queries that filter on unindexed columns.
+--   - logins.creation prunes expired login attempts
+--   - users.standings_id lists users by standing
+create index if not exists idx_logins_creation on logins(creation);
+create index if not exists idx_users_standings on users(standings_id);
+
+-- 2026-12-01: the unique(did, k) autoindex already covers keyvals(did) lookups,
+-- so the standalone idx_keyvals_did index is redundant and is dropped.
+drop index if exists idx_keyvals_did;

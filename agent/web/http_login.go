@@ -143,8 +143,8 @@ func (h *loginHTTP) login(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	id, key, cerr := h.store.Users().Check(ctx, request)
 	switch {
 	case errors.Is(cerr, database.ErrUserNotFound):
-		// no such user; record under bogus table
-		go func() { h.bogus(request) }()
+		// no such user; count the username-probing attempt
+		h.count("ol_logins_bogus_total")
 		// respond with the generic "incorrect credentials" message so
 		// usernames cannot be enumerated from the response
 		return problem(w, database.ErrIncorrectCredentials)
@@ -223,14 +223,6 @@ func (h *loginHTTP) audit(request *users.LoginRequest, success bool) {
 	ctx, cancel := scope.TTL(3 * time.Second)
 	defer cancel()
 	_ = h.store.Audit().Record(ctx, request, success)
-}
-
-func (h *loginHTTP) bogus(request *users.LoginRequest) {
-	h.count("ol_logins_bogus_total")
-
-	ctx, cancel := scope.TTL(3 * time.Second)
-	defer cancel()
-	_ = h.store.Audit().RecordBogus(ctx, request)
 }
 
 // count increments the named counter metric.
