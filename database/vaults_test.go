@@ -228,6 +228,117 @@ func TestVaults_DeleteDocument(t *testing.T) {
 	must.Len(t, 0, docs)
 }
 
+func TestVaults_Items(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+	vaultKey := encrypt.New(vk)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	_, derr := v.CreateDocument(ctx, &sitecontent.CreateVaultDocumentRequest{
+		User:  owner,
+		Vault: uid,
+		Label: "Bank",
+		Slug:  "bank",
+	})
+	must.NoError(t, derr)
+
+	// create one of every item type, encrypted with the vault key
+	must.NoError(t, func() error {
+		c, err := vaultKey.Encrypt(conceal.New("https://example.com"))
+		if err != nil {
+			return err
+		}
+		_, err = v.CreateWeblink(ctx, &sitecontent.CreateVaultWeblinkRequest{
+			User: owner, Vault: uid, Document: "bank", URL: "https://example.com", Encrypted: c,
+		})
+		return err
+	}())
+	must.NoError(t, func() error {
+		c, err := vaultKey.Encrypt(conceal.New("alice"))
+		if err != nil {
+			return err
+		}
+		_, err = v.CreateUsername(ctx, &sitecontent.CreateVaultUsernameRequest{
+			User: owner, Vault: uid, Document: "bank", Username: "alice", Encrypted: c,
+		})
+		return err
+	}())
+	must.NoError(t, func() error {
+		c, err := vaultKey.Encrypt(conceal.New("secret-value"))
+		if err != nil {
+			return err
+		}
+		_, err = v.CreateKeyval(ctx, &sitecontent.CreateVaultKeyvalRequest{
+			User: owner, Vault: uid, Document: "bank", Key: "api-key", Encrypted: c,
+		})
+		return err
+	}())
+	must.NoError(t, func() error {
+		c, err := vaultKey.Encrypt(conceal.New("remember the milk"))
+		if err != nil {
+			return err
+		}
+		_, err = v.CreateNote(ctx, &sitecontent.CreateVaultNoteRequest{
+			User: owner, Vault: uid, Document: "bank", Encrypted: c,
+		})
+		return err
+	}())
+
+	doc, derr := v.GetDocument(ctx, &sitecontent.GetVaultDocumentRequest{
+		User: owner, Vault: uid, Document: "bank",
+	})
+	must.NoError(t, derr)
+
+	must.Len(t, 1, doc.Weblinks)
+	must.Eq(t, "https://example.com", doc.Weblinks[0].Unlock(vaultKey))
+	must.Len(t, 1, doc.Usernames)
+	must.Eq(t, "alice", doc.Usernames[0].Unlock(vaultKey))
+	must.Len(t, 1, doc.Keyvals)
+	must.Eq(t, "api-key", doc.Keyvals[0].K.Unveil())
+	must.Eq(t, "secret-value", doc.Keyvals[0].Unlock(vaultKey))
+	must.NotNil(t, doc.Note)
+	must.Eq(t, "remember the milk", doc.Note.Unlock(vaultKey))
+
+	// delete every item type
+	must.NoError(t, v.DeleteWeblink(ctx, &sitecontent.DeleteVaultWeblinkRequest{
+		ID: doc.Weblinks[0].ID, User: owner, Vault: uid, Document: "bank",
+	}))
+	must.NoError(t, v.DeleteUsername(ctx, &sitecontent.DeleteVaultUsernameRequest{
+		ID: doc.Usernames[0].ID, User: owner, Vault: uid, Document: "bank",
+	}))
+	must.NoError(t, v.DeleteKeyval(ctx, &sitecontent.DeleteVaultKeyvalRequest{
+		ID: doc.Keyvals[0].ID, User: owner, Vault: uid, Document: "bank",
+	}))
+	must.NoError(t, v.DeleteNote(ctx, &sitecontent.DeleteVaultNoteRequest{
+		ID: doc.Note.ID, User: owner, Vault: uid, Document: "bank",
+	}))
+
+	doc, derr = v.GetDocument(ctx, &sitecontent.GetVaultDocumentRequest{
+		User: owner, Vault: uid, Document: "bank",
+	})
+	must.NoError(t, derr)
+	must.Len(t, 0, doc.Weblinks)
+	must.Len(t, 0, doc.Usernames)
+	must.Len(t, 0, doc.Keyvals)
+	must.Nil(t, doc.Note)
+}
+
 func TestVaults_Lifecycle(t *testing.T) {
 	t.Parallel()
 

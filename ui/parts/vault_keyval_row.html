@@ -1,0 +1,21 @@
+{{define "vault_keyval_row"}}
+<li class="keyval-row" data-value="{{.Value}}">
+  <span class="keyval-key" title="{{.Key}}">{{.Key}}</span>
+  <code class="keyval-value">{{Mask .Value}}</code>
+  <span class="keyval-actions">
+    <button type="button" class="keyval-copy-btn" title="Copy"><img src="/ui/images/copy.svg" alt="Copy"></button>
+    <button type="button" class="keyval-show-btn" title="Show"><img src="/ui/images/show.svg" alt="Show"></button>
+    <button class="keyval-edit-btn"
+      hx-get="/internal/vault/keyval/edit/{{.Vault}}/{{.Document}}/{{.ID}}"
+      hx-target="closest .keyval-row"
+      hx-swap="outerHTML"
+      title="Edit"><img src="/ui/images/pencil.svg" alt="Edit"></button>
+    <button class="keyval-delete-btn"
+      hx-delete="/internal/vault/keyval/delete/{{.Vault}}/{{.Document}}/{{.ID}}"
+      hx-confirm="Delete this key/value pair?"
+      hx-target="closest .keyval-row"
+      hx-swap="delete"
+      title="Delete"><img src="/ui/images/delete.svg" alt="Delete"></button>
+  </span>
+</li>
+{{end}}

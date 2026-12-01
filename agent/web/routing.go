@@ -324,6 +324,46 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store: a.store,
 	})
 
+	a.handleComponent(router, &vaultWeblinkHTMX{
+		log:   ulog.New("htmx/vault/weblink"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultWeblinkEntryHTMX{
+		log:   ulog.New("htmx/vault/weblink/entry"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultUsernameHTMX{
+		log:   ulog.New("htmx/vault/username"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultUsernameEntryHTMX{
+		log:   ulog.New("htmx/vault/username/entry"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultKeyvalHTMX{
+		log:   ulog.New("htmx/vault/keyval"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultKeyvalEntryHTMX{
+		log:   ulog.New("htmx/vault/keyval/entry"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultNoteHTMX{
+		log:   ulog.New("htmx/vault/note"),
+		store: a.store,
+	})
+
+	a.handleComponent(router, &vaultNoteEntryHTMX{
+		log:   ulog.New("htmx/vault/note/entry"),
+		store: a.store,
+	})
+
 	a.handleNormal(router, &patreonHTTP{
 		log:         ulog.New("http/patreon"),
 		store:       a.store,

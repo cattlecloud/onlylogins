@@ -1,0 +1,19 @@
+{{define "vault_username_row"}}
+<li class="username-row" data-value="{{.Username}}">
+  <code class="username-value">{{.Username}}</code>
+  <span class="username-actions">
+    <button type="button" class="username-copy-btn" title="Copy"><img src="/ui/images/copy.svg" alt="Copy"></button>
+    <button class="username-edit-btn"
+      hx-get="/internal/vault/username/edit/{{.Vault}}/{{.Document}}/{{.ID}}"
+      hx-target="closest .username-row"
+      hx-swap="outerHTML"
+      title="Edit"><img src="/ui/images/pencil.svg" alt="Edit"></button>
+    <button class="username-delete-btn"
+      hx-delete="/internal/vault/username/delete/{{.Vault}}/{{.Document}}/{{.ID}}"
+      hx-confirm="Delete this username?"
+      hx-target="closest .username-row"
+      hx-swap="delete"
+      title="Delete"><img src="/ui/images/delete.svg" alt="Delete"></button>
+  </span>
+</li>
+{{end}}
