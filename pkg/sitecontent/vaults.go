@@ -61,6 +61,55 @@ type Vault struct {
 	Modification time.Time
 }
 
+// DeleteVaultRequest carries the values needed to delete a vault.
+type DeleteVaultRequest struct {
+	UID  records.VaultsUnique
+	User users.Identity
+}
+
+func (r *DeleteVaultRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+
+	if len(r.UID) == 0 {
+		return errors.New("vault must be set")
+	}
+
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+
+	return nil
+}
+
+// RemoveMemberRequest carries the values needed to remove a member from a vault.
+type RemoveMemberRequest struct {
+	Vault  records.VaultsUnique
+	Owner  users.Identity
+	Member users.Identity
+}
+
+func (r *RemoveMemberRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+
+	if r.Owner <= 0 {
+		return errors.New("owner must be set")
+	}
+
+	if r.Member <= 0 {
+		return errors.New("member must be set")
+	}
+
+	return nil
+}
+
 // InviteMemberRequest carries the values needed to invite a user to a vault.
 type InviteMemberRequest struct {
 	Vault      records.VaultsUnique
@@ -213,6 +262,34 @@ type GetVaultDocumentRequest struct {
 }
 
 func (r *GetVaultDocumentRequest) Validate() error {
+	if r == nil {
+		return errors.New("must not be nil")
+	}
+
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+
+	if len(r.Vault) == 0 {
+		return errors.New("vault must be set")
+	}
+
+	if !ValidateSlug(r.Document) {
+		return errors.New("document must be set")
+	}
+
+	return nil
+}
+
+// DeleteVaultDocumentRequest carries the values needed to delete a document
+// from a vault.
+type DeleteVaultDocumentRequest struct {
+	User     users.Identity
+	Vault    records.VaultsUnique
+	Document string
+}
+
+func (r *DeleteVaultDocumentRequest) Validate() error {
 	if r == nil {
 		return errors.New("must not be nil")
 	}

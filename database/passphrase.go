@@ -111,6 +111,19 @@ func (s *usersql) ChangePassphrase(ctx scope.C, id users.Identity, request *user
 		return fmt.Errorf("unable to change passphrase: %w", err)
 	}
 
+	// re-wrap the vault keys this user holds; vault_members.wrapped_key is the
+	// shared vault key (VK) encrypted with this member's personal key, so it
+	// must be re-wrapped whenever their key rotates (vault_invitations hold VK
+	// under the server cypher and are unaffected).
+	const vaultMembersSQL = `
+	select vm.id, vm.wrapped_key
+	from vault_members vm
+	where vm.users_id = ?`
+	const vaultMembersUpdateSQL = `update vault_members set wrapped_key = ? where id = ?`
+	if err := s.reencrypt(ctx, tx, oldCypher, newCypher, vaultMembersSQL, vaultMembersUpdateSQL, id); err != nil {
+		return fmt.Errorf("unable to change passphrase: %w", err)
+	}
+
 	// update the authorization material; the passphraseupdates audit trigger
 	// records this change automatically
 	const authorizeUpdateSQL = `

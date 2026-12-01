@@ -1,0 +1,155 @@
+{{define "middle"}}
+<div class="middle vault">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/vaults">All vaults</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <span aria-current="page">{{.Section.Vault.Label}}</span>
+  </nav>
+
+  <header class="page-head">
+    <h1>{{.Section.Vault.Label}}</h1>
+    <p>Shared with <a href="#members">{{len .Section.Members}} member{{if ne (len .Section.Members) 1}}s{{end}}</a>.</p>
+  </header>
+
+  <section class="new-document">
+    <details {{if not .Section.Documents}}open{{end}}>
+      <summary>
+        <span>Add a document</span>
+        <span class="summary-chevron" aria-hidden="true"></span>
+      </summary>
+
+      <form hx-post="/vaults/{{.Section.Vault.UID}}/documents">
+        <div class="field">
+          <label for="document-label">Document name</label>
+          <input
+            type="text"
+            id="document-label"
+            name="label"
+            placeholder="amazon, reddit, netflix, ..."
+            pattern="[\p{L}\p{M}0-9\s-]+"
+            title="letters (including accented), numbers, spaces, and dashes"
+            autocomplete="off"
+            required>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit">Create document</button>
+        </div>
+        <span id="error"></span>
+      </form>
+    </details>
+  </section>
+
+  <section class="documents">
+    <div class="documents-head">
+      <h2>Documents in {{.Section.Vault.Label}}</h2>
+      {{if .Section.Documents}}<span class="count">{{len .Section.Documents}} documents</span>{{end}}
+    </div>
+    {{if .Section.Documents}}
+    <ul class="documents-list">
+      {{range .Section.Documents}}
+      <li>
+        <a href="/vaults/{{$.Section.Vault.UID}}/documents/{{.Slug}}">
+          <span class="document-label">{{.Label}}</span>
+          <span class="document-chevron" aria-hidden="true"></span>
+        </a>
+        {{if .HasPasswords}}
+        <button
+          class="password-menu-btn"
+          type="button"
+          hx-get="/internal/vault/password/list/{{$.Section.Vault.UID}}/{{.Slug}}"
+          hx-target="#password-menu-{{.ID}}"
+          hx-swap="innerHTML"
+          title="Reveal passwords"
+          aria-label="Reveal {{.Label}} passwords"
+        ><img src="/ui/images/key.svg" alt=""></button>
+        <div class="password-menu" id="password-menu-{{.ID}}"></div>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="empty">No documents yet. Add one above to store a login.</p>
+    {{end}}
+  </section>
+
+  <section class="members" id="members">
+    <div class="members-head">
+      <h2>Members</h2>
+    </div>
+    <ul class="members-list">
+      {{range .Section.Members}}
+      <li>
+        <span class="member-name">{{.Username}}</span>
+        <span class="member-role">{{if eq .Role 1}}owner{{else}}member{{end}}</span>
+        {{if and $.Section.IsOwner (ne .Username $.Section.Self)}}
+        <button
+          type="button"
+          class="member-remove-btn"
+          hx-delete="/vaults/{{$.Section.Vault.UID}}/members/{{.Username}}"
+          hx-confirm="Remove {{.Username}} from this vault?"
+        >Remove</button>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+  </section>
+
+  {{if .Section.IsOwner}}
+  <section class="invite">
+    <details>
+      <summary>
+        <span>Invite a member</span>
+        <span class="summary-chevron" aria-hidden="true"></span>
+      </summary>
+
+      <form hx-post="/vaults/{{.Section.Vault.UID}}">
+        <div class="field">
+          <label for="invite-username">Username</label>
+          <input
+            type="text"
+            id="invite-username"
+            name="username"
+            placeholder="username"
+            autocomplete="off"
+            required>
+        </div>
+
+        <div class="field">
+          <label for="invite-role">Role</label>
+          <select id="invite-role" name="role">
+            <option value="2" selected>member</option>
+            <option value="1">owner</option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit">Send invite</button>
+        </div>
+        <span id="error"></span>
+      </form>
+    </details>
+  </section>
+
+  <section class="danger-zone">
+    <details>
+      <summary>Danger Zone</summary>
+      <div class="danger-zone-body">
+        <p>
+          Deleting <strong>{{.Section.Vault.Label}}</strong> will permanently
+          remove this vault and every document it contains, including all
+          stored usernames, passwords, key/value pairs, web links, and notes.
+          This action cannot be undone.
+        </p>
+        <button
+          type="button"
+          class="danger-zone-delete-btn"
+          hx-delete="/vaults/{{.Section.Vault.UID}}"
+          hx-confirm="Delete this vault {{.Section.Vault.Label}} and ALL of its documents and secrets?"
+        >Delete vault</button>
+      </div>
+    </details>
+  </section>
+  {{end}}
+</div>
+{{end}}

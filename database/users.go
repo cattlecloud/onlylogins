@@ -39,6 +39,7 @@ type Users interface {
 	SetEmail(scope.C, users.Identity, string) error
 	ChangePassphrase(scope.C, users.Identity, *users.ChangePassphraseRequest) error
 	Lookup(scope.C, users.Identity) (*users.Profile, error)
+	Resolve(scope.C, string) (users.Identity, error)
 	Profile(scope.C, users.Identity) (*sitecontent.Profile, error)
 	Moderate(scope.C, users.Identity) (*sitecontent.UserModeration, error)
 	Check(scope.C, *users.LoginRequest) (users.Identity, *conceal.Bytes, error)
@@ -103,6 +104,31 @@ func (s *usersql) Lookup(ctx scope.C, id users.Identity) (*users.Profile, error)
 	}
 
 	return litesql.QueryRow(ctx, tx, f, statement, id)
+}
+
+func (s *usersql) Resolve(ctx scope.C, username string) (users.Identity, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return 0, xerr
+	}
+	defer done()
+
+	const statement = `select id from users where username = ?`
+
+	f := func(scan litesql.ScanFunc) (users.Identity, error) {
+		var id users.Identity
+		err := scan(&id)
+		return id, err
+	}
+
+	id, err := litesql.QueryRow(ctx, tx, f, statement, username)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrUserNotFound
+	} else if err != nil {
+		return 0, fmt.Errorf("unable to resolve user: %w", err)
+	}
+
+	return id, nil
 }
 
 func (s *usersql) Profile(ctx scope.C, id users.Identity) (*sitecontent.Profile, error) {

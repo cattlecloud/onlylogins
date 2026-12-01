@@ -1,12 +1,17 @@
-/* Vaults stub. */
+/* Vaults page: create a vault and list existing ones. */
 
 .middle.vaults {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
   width: 100%;
-  max-width: 720px;
+  max-width: 640px;
   margin-inline: auto;
+}
+
+.middle.vaults .page-head h1 {
+  font-size: clamp(1.6rem, 3vw, 1.9rem);
+  letter-spacing: -0.01em;
 }
 
 .middle.vaults .lede {
@@ -14,4 +19,221 @@
   margin: 0;
   color: var(--text-muted);
   line-height: 1.65;
+}
+
+.middle.vaults .create > h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.vaults form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.middle.vaults .field-help {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.middle.vaults .form-actions button {
+  min-width: 10rem;
+}
+
+/* Pending invitations */
+.middle.vaults > .invitations {
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.middle.vaults .invitations-head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vaults .invitations-head > h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.vaults .invitations-head .count {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.middle.vaults .invitations-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.middle.vaults .invitations-list > li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vaults .invitations-list > li:last-child {
+  border-bottom: none;
+}
+
+.middle.vaults .invitation-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.middle.vaults .invitation-role {
+  flex: 0 0 auto;
+  padding: 0.15rem 0.55rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.middle.vaults .invitation-accept-btn {
+  flex: 0 0 auto;
+  min-height: 2rem;
+  padding: 0.25rem 0.85rem;
+  color: var(--primary-ink);
+  background: var(--primary);
+  border: none;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Vault list */
+.middle.vaults > .vaults-list {
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.middle.vaults .vaults-head {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vaults .vaults-head > h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.middle.vaults .vaults-head .count {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.middle.vaults .vaults-list-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.middle.vaults .vaults-list-items > li {
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.vaults .vaults-list-items > li:last-child {
+  border-bottom: none;
+}
+
+.middle.vaults .vaults-list-items > li > a {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.25rem;
+  color: var(--text);
+  text-decoration: none;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.middle.vaults .vaults-list-items > li > a:hover {
+  color: var(--primary);
+  background: var(--surface-raised);
+}
+
+.middle.vaults .vault-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.middle.vaults .vault-role {
+  flex: 0 0 auto;
+  padding: 0.15rem 0.55rem;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.middle.vaults .vault-chevron {
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.5rem;
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  transform: rotate(-45deg);
+  transition: border-color 140ms ease;
+}
+
+.middle.vaults .vaults-list-items > li > a:hover .vault-chevron {
+  border-color: var(--primary);
+}
+
+.middle.vaults .empty {
+  padding-top: 0.5rem;
+}
+
+@media (max-width: 560px) {
+  .middle.vaults .panel {
+    padding: 1.25rem;
+  }
+
+  .middle.vaults > .invitations,
+  .middle.vaults > .vaults-list {
+    padding: 1rem 1.1rem 1.25rem;
+  }
+
+  .middle.vaults .form-actions button {
+    width: 100%;
+  }
 }
