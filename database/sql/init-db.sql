@@ -467,3 +467,206 @@ end;
 --   - users.standings_id lists users by standing
 create index if not exists idx_logins_creation on logins(creation);
 create index if not exists idx_users_standings on users(standings_id);
+
+-- before 2026-12-01 (vaults)
+--   add the vaults feature. a vault is a shared collection of documents whose
+--   contents are encrypted with a single shared "vault key". each member keeps
+--   the vault key wrapped with their own personal key (vault_members); pending
+--   invitations temporarily hold it wrapped with the server cypher
+--   (vault_invitations) until the invitee accepts on their next login.
+
+create table if not exists vault_roles (
+    id integer primary key,
+    -- enum
+
+    label text check(length(label) < 16) not null unique
+    -- the string label of the vault role
+) strict;
+
+insert or ignore into vault_roles (id, label) values
+    (1, 'owner'),
+    (2, 'member');
+
+create table if not exists vaults (
+    id integer primary key autoincrement,
+    -- auto
+
+    uid text check(length(uid) == 19) not null unique,
+    -- unique crockford base32 identifier used in urls; stored with dashes
+
+    label text check(length(label) > 0 and length(label) < 32) not null,
+    -- the display name of the vault
+
+    creation integer default (unixepoch('now')) not null,
+    -- creation timestamp
+
+    modification integer default (unixepoch('now')) not null
+    -- modification timestamp
+) strict;
+
+create table if not exists vault_members (
+    id integer primary key autoincrement,
+    -- auto
+
+    vaults_id integer not null,
+    -- foreign key into vaults
+
+    users_id integer not null,
+    -- foreign key into users; the member
+
+    roles_id integer not null,
+    -- foreign key into vault_roles; the member's role
+
+    wrapped_key blob check(length(wrapped_key) > 0 and length(wrapped_key) < 1024) not null,
+    -- the vault key wrapped with the member's personal key
+
+    creation integer default (unixepoch('now')) not null,
+    -- creation timestamp
+
+    unique(vaults_id, users_id),
+    foreign key (vaults_id) references vaults(id) on delete cascade,
+    foreign key (users_id) references users(id) on delete cascade,
+    foreign key (roles_id) references vault_roles(id)
+) strict;
+
+create index if not exists idx_vault_members_users_id on vault_members(users_id);
+
+create table if not exists vault_invitations (
+    id integer primary key autoincrement,
+    -- auto
+
+    vaults_id integer not null,
+    -- foreign key into vaults
+
+    users_id integer not null,
+    -- foreign key into users; the invitee
+
+    roles_id integer not null,
+    -- foreign key into vault_roles; the role offered to the invitee
+
+    wrapped_key blob check(length(wrapped_key) > 0 and length(wrapped_key) < 1024) not null,
+    -- the vault key wrapped with the server cypher (temporary)
+
+    creation integer default (unixepoch('now')) not null,
+    -- creation timestamp
+
+    unique(vaults_id, users_id),
+    foreign key (vaults_id) references vaults(id) on delete cascade,
+    foreign key (users_id) references users(id) on delete cascade,
+    foreign key (roles_id) references vault_roles(id)
+) strict;
+
+create index if not exists idx_vault_invitations_users_id on vault_invitations(users_id);
+create index if not exists idx_vault_invitations_creation on vault_invitations(creation);
+
+create table if not exists vault_documents (
+    id integer primary key autoincrement,
+    -- auto
+
+    vaults_id integer not null,
+    -- foreign key into vaults; the vault in which this document belongs
+
+    users_id integer,
+    -- foreign key into users; the user who created the document (quota).
+    -- nullable so a shared document survives if its creator deletes their
+    -- account (on delete set null)
+
+    label text check(length(label) > 0 and length(label) < 32) not null,
+    -- the display name of the document; unique per vault
+
+    slug text check(length(slug) > 0 and length(slug) < 32) not null,
+    -- the url-safe name of the document; unique per vault
+
+    creation integer default (unixepoch('now')) not null,
+    -- creation timestamp
+
+    modification integer default (unixepoch('now')) not null,
+    -- modification timestamp
+
+    unique(vaults_id, label),
+    unique(vaults_id, slug),
+    foreign key (vaults_id) references vaults(id) on delete cascade,
+    foreign key (users_id) references users(id) on delete set null
+) strict;
+
+create index if not exists idx_vault_documents_users_id on vault_documents(users_id);
+
+create table if not exists vault_weblinks (
+    id integer primary key autoincrement,
+    -- auto
+
+    vdid integer not null,
+    -- foreign key into vault_documents
+
+    v blob check(length(v) > 0 and length(v) < 1024) not null,
+    -- encrypted weblink value
+
+    foreign key (vdid) references vault_documents(id) on delete cascade
+) strict;
+
+create index if not exists idx_vault_weblinks_vdid on vault_weblinks(vdid);
+
+create table if not exists vault_usernames (
+    id integer primary key autoincrement,
+    -- auto
+
+    vdid integer not null,
+    -- foreign key into vault_documents
+
+    v blob check(length(v) > 0 and length(v) < 256) not null,
+    -- encrypted username value
+
+    foreign key (vdid) references vault_documents(id) on delete cascade
+) strict;
+
+create index if not exists idx_vault_usernames_vdid on vault_usernames(vdid);
+
+create table if not exists vault_passwords (
+    id integer primary key autoincrement,
+    -- auto
+
+    vdid integer not null,
+    -- foreign key into vault_documents
+
+    v blob check(length(v) > 0 and length(v) < 1024) not null,
+    -- encrypted password value
+
+    foreign key (vdid) references vault_documents(id) on delete cascade
+) strict;
+
+create index if not exists idx_vault_passwords_vdid on vault_passwords(vdid);
+
+create table if not exists vault_keyvals (
+    id integer primary key autoincrement,
+    -- auto
+
+    vdid integer not null,
+    -- foreign key into vault_documents
+
+    k text check(length(k) > 0 and length(k) < 1024) not null,
+    -- the name of the key:value pair
+
+    v blob check(length(v) > 0 and length(v) < 1024) not null,
+    -- encrypted value of the key:value pair
+
+    unique(vdid, k),
+    -- at most one row per (vault document, key) pair
+
+    foreign key (vdid) references vault_documents(id) on delete cascade
+) strict;
+
+create table if not exists vault_notes (
+    id integer primary key autoincrement,
+    -- auto
+
+    vdid integer not null,
+    -- foreign key into vault_documents
+
+    v blob check(length(v) > 0 and length(v) < 8192) not null,
+    -- encrypted content of the note
+
+    unique(vdid),
+    -- at most one note per vault document
+
+    foreign key (vdid) references vault_documents(id) on delete cascade
+) strict;

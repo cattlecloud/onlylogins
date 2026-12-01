@@ -5,6 +5,7 @@ package records
 
 import (
 	"cattlecloud.net/go/litesql"
+	"cattlecloud.net/onlylogins/pkg/codes"
 	"github.com/shoenig/go-conceal"
 )
 
@@ -35,6 +36,37 @@ type (
 
 	// table shares
 	SharesUnique UUID
+
+	// table vault_roles
+	VaultRolesEnum litesql.ID
+
+	// table vaults
+	VaultsAuto   litesql.ID
+	VaultsUnique codes.Code
+
+	// table vault_members
+	VaultMembersAuto litesql.ID
+
+	// table vault_invitations
+	VaultInvitationsAuto litesql.ID
+
+	// table vault_documents
+	VaultDocumentsAuto litesql.ID
+
+	// table vault_weblinks
+	VaultWeblinksAuto litesql.ID
+
+	// table vault_usernames
+	VaultUsernamesAuto litesql.ID
+
+	// table vault_passwords
+	VaultPasswordsAuto litesql.ID
+
+	// table vault_keyvals
+	VaultKeyvalsAuto litesql.ID
+
+	// table vault_notes
+	VaultNotesAuto litesql.ID
 )
 
 // UUID represents a v4 unique identifier.
@@ -58,4 +90,9 @@ const (
 const (
 	PlansFree    PlansEnum = 1
 	PlansPatreon PlansEnum = 2
+)
+
+const (
+	VaultRoleOwner  VaultRolesEnum = 1
+	VaultRoleMember VaultRolesEnum = 2
 )
