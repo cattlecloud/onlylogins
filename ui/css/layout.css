@@ -13,24 +13,27 @@ body > header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 2rem;
+  justify-content: flex-start;
+  gap: 0.75rem 1.75rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
 }
 
 body > header > .left {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.75rem;
   min-width: 0;
 }
 
 body > header > .right {
   display: flex;
   align-items: center;
+  margin-left: auto;
   min-width: 0;
+}
+
+body > header > .nav-menu > .nav-menu-label {
+  display: none;
 }
 
 .brand {
@@ -201,19 +204,96 @@ body > footer .copyright {
   }
 
   body > header {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
     gap: 0.75rem;
   }
 
+  /* top row: brand left, menu + account grouped right */
   body > header > .left {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
+    margin-right: auto;
   }
 
   body > header > .right {
-    min-width: 0;
+    margin-left: 0;
+  }
+
+  /* "Menu" toggle (label acts on a hidden checkbox) */
+  body > header > .nav-menu {
+    position: relative;
+  }
+
+  body > header > .nav-menu > .nav-menu-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0.3rem 0.75rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  body > header > .nav-menu > .nav-menu-label::after {
+    content: "\25BE";
+    font-size: 0.8em;
+    transition: transform 140ms ease;
+  }
+
+  body > header > .nav-menu > .nav-menu-toggle:checked ~ .nav-menu-label::after {
+    transform: rotate(180deg);
+  }
+
+  /* dropdown panel */
+  body > header > .nav-menu > .links {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    flex-direction: column;
+    min-width: 12rem;
+    padding: 0.4rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    z-index: 30;
+  }
+
+  body > header > .nav-menu > .nav-menu-toggle:not(:checked) ~ .links {
+    display: none;
+  }
+
+  body > header > .nav-menu > .links a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0.45rem 0.75rem;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    text-align: left;
+  }
+
+  body > header > .nav-menu > .links a:hover {
+    color: var(--text);
+    background: var(--surface-raised);
+  }
+
+  .session .username {
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
   }
 
   .profile {
