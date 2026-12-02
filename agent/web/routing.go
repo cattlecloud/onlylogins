@@ -206,6 +206,8 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store:   a.store,
 		session: a.scache,
 		html:    ui.Load("passphrase.html"),
+		metrics: a.metrics,
+		limiter: a.limiter,
 	})
 
 	a.handleNormal(router, &aboutHTTP{
