@@ -12,6 +12,7 @@ import (
 	"cattlecloud.net/go/webtools/httpclient"
 	"cattlecloud.net/go/webtools/middles/oauth"
 	"cattlecloud.net/go/webtools/middles/oauth/nonces"
+	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/agent/cronjobs"
 	"cattlecloud.net/onlylogins/agent/web"
@@ -25,6 +26,13 @@ import (
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/ignore"
+)
+
+// loginRateLimit and loginRateWindow configure the fixed-window rate limit
+// applied to the login endpoint.
+const (
+	loginRateLimit  = 33
+	loginRateWindow = time.Hour
 )
 
 type OnlyLogins struct {
@@ -85,6 +93,9 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 	// stripe payments client
 	stripec := payments.New(l.config.Stripe)
 
+	// create rate limit mechanism
+	limits := ratelimit.New(loginRateLimit, loginRateWindow)
+
 	// startup http web application
 	webapp := web.New(l.config.HTTP, &web.Objects{
 		Environment: env,
@@ -97,6 +108,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 		Mint:        mint,
 		Cypher:      cypher,
 		Payments:    stripec,
+		Limiter:     limits,
 	})
 	go webapp.Start(parent)
 
