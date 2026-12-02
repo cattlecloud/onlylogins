@@ -447,17 +447,23 @@ func New(config *Config, objects *Objects) *Application {
 	return a
 }
 
+func (a *Application) secure(router http.Handler) http.Handler {
+	return &middles.SecurityHTTP{
+		Environment: a.environment,
+		CSP: webtools.BuildCSP(
+			webtools.WithScriptSrc("https://cdn.jsdelivr.net"),
+		),
+		H: http.NewCrossOriginProtection().Handler(router),
+	}
+}
+
 func (a *Application) Start(ctx scope.C) {
 	router := mux.NewRouter()
 	a.createRoutes(router)
 
-	csrf := http.NewCrossOriginProtection()
+	// create a secure server handlers
 	server := &http.Server{
-		Handler: &middles.SecurityHTTP{
-			Environment: a.environment,
-			CSP:         webtools.BuildCSP(webtools.WithScriptSrc("https://cdn.jsdelivr.net")),
-			H:           csrf.Handler(router),
-		},
+		Handler: a.secure(router),
 	}
 
 	// start the tcp or unix socket listener
