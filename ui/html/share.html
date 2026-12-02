@@ -23,10 +23,10 @@
     <h2>Create link to a secret message</h2>
     <span id="error"></span>
     <form
+      class="share-form"
       hx-put="/tools/send"
       hx-swap="afterbegin"
       hx-target="#list"
-      hx-on::after-request="this.reset()"
     >
       <fieldset>
         <div class="field">

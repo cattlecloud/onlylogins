@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0
 
 // secrets.js implements the client-side interactions for revealing and copying
-// stored secret values. It is shared between the document and folder pages.
+// stored secret values, plus dismissing the add/edit forms. It is shared
+// between the document, folder, and vault document pages.
 //
 //   Copy: writes the row's plaintext value (stored in a data-* attribute) to
 //         the system clipboard, briefly swapping the copy icon for a checkmark
@@ -13,6 +14,9 @@
 //
 //   Hide: replaces the plaintext with the masked bullets, and swaps the hide
 //         icon back to the show icon.
+//
+//   Cancel: clears the surrounding add-form container, or removes the whole
+//         note area when cancelling a note edit.
 (function () {
   'use strict';
 
@@ -92,6 +96,28 @@
     }
   };
 
+  // Cancel: dismisses an add form by clearing its surrounding container, or
+  // removes the whole note area when cancelling a note edit in place.
+  const handleCancel = (target) => {
+    const cancel = target.closest('button.cancel');
+    if (!cancel) {
+      return false;
+    }
+
+    const noteArea = cancel.closest('.note-area');
+    if (noteArea) {
+      noteArea.remove();
+      return true;
+    }
+
+    const form = cancel.closest('form');
+    if (form && form.parentElement) {
+      form.parentElement.replaceChildren();
+      return true;
+    }
+    return false;
+  };
+
   // Weblinks and usernames only support Copy, and their rows share the same
   // data-value attribute, so they are handled together.
   const handleCopyOnly = (target) => {
@@ -165,6 +191,9 @@
       return;
     }
 
+    if (handleCancel(target)) {
+      return;
+    }
     if (handleCopyOnly(target)) {
       return;
     }

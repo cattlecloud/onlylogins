@@ -63,4 +63,17 @@
       });
     }
   };
+
+  // reset the "create link" form after each successful send so the previous
+  // message and expiry do not linger for the next one
+  document.addEventListener('htmx:afterRequest', function (event) {
+    var elt = event.detail && event.detail.elt;
+    if (!(elt instanceof Element)) {
+      return;
+    }
+    var form = elt.matches('form') ? elt : elt.closest('form');
+    if (form && form.classList.contains('share-form')) {
+      form.reset();
+    }
+  });
 })();
