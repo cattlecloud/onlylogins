@@ -19,6 +19,7 @@ var (
 	ErrPageProblem   = errors.New("problem loading page")
 	ErrMissingCypher = errors.New("no encryption key cookie")
 	ErrInvalidCypher = errors.New("invalid encryption key cookie")
+	ErrManyAttempts  = errors.New("too many attempts; try again later")
 )
 
 func login(log *ulog.Log, w http.ResponseWriter, r *http.Request) error {

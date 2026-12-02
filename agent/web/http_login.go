@@ -17,6 +17,7 @@ import (
 	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/htmx"
 	"cattlecloud.net/go/webtools/middles"
+	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
@@ -33,6 +34,7 @@ type loginHTTP struct {
 	environment runtime.Environment
 	html        *template.Template
 	metrics     *metrics.Set
+	limiter     *ratelimit.Limiter
 }
 
 func (h *loginHTTP) Path() string {
@@ -133,6 +135,12 @@ func (*loginHTTP) loginFields(r *http.Request) *users.LoginRequest {
 
 func (h *loginHTTP) login(ctx scope.C, w http.ResponseWriter, r *http.Request) error {
 	request := h.loginFields(r)
+
+	// reject abusive bursts before doing any expensive work
+	if !h.limiter.Allow(request.IP) {
+		h.count("ol_logins_limited_total")
+		return problem(w, ErrManyAttempts)
+	}
 
 	if err := request.Validate(); err != nil {
 		go func() { h.audit(request, false) }()

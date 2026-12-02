@@ -8,8 +8,10 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+	"time"
 
 	"cattlecloud.net/go/ulog"
+	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/hack/mocks"
@@ -52,6 +54,7 @@ func newSignupRouter(t *testing.T) (*mux.Router, database.Store) {
 		environment: env,
 		html:        ui.Load("login.html"),
 		metrics:     metrics.NewSet(),
+		limiter:     ratelimit.New(33, time.Hour),
 	})
 
 	return routes, store
@@ -263,4 +266,39 @@ func TestSignup_MismatchedPassphrases_ReturnsError(t *testing.T) {
 	count, cerr := store.Users().Count(t.Context())
 	must.NoError(t, cerr)
 	must.Eq(t, baseline, count)
+}
+
+func TestLogin_RateLimited(t *testing.T) {
+	t.Parallel()
+
+	const ip = "203.0.113.7"
+
+	// exhaust the single allowed attempt so the next one is rejected
+	limiter := ratelimit.New(1, time.Hour)
+	must.True(t, limiter.Allow(ip))
+
+	metset := metrics.NewSet()
+	h := &loginHTTP{
+		log:     ulog.New("test"),
+		metrics: metset,
+		limiter: limiter,
+	}
+
+	r := makeLoginRequest(t, url.Values{
+		"username":   {"alice"},
+		"passphrase": {"correct horse battery staple"},
+	})
+	r.RemoteAddr = ip + ":1234"
+
+	w := httptest.NewRecorder()
+	err := h.login(t.Context(), w, r)
+	must.NoError(t, err)
+
+	// the generic message is rendered and reveals nothing about the account
+	body := w.Body.String()
+	must.StrContains(t, body, ErrManyAttempts.Error())
+	must.StrNotContains(t, body, database.ErrIncorrectCredentials.Error())
+
+	// the rejection is counted
+	must.Eq(t, uint64(1), metset.GetOrCreateCounter("ol_logins_limited_total").Get())
 }

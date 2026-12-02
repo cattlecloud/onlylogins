@@ -13,6 +13,7 @@ import (
 	"cattlecloud.net/go/webtools/middles"
 	"cattlecloud.net/go/webtools/middles/oauth"
 	"cattlecloud.net/go/webtools/middles/oauth/nonces"
+	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
@@ -39,6 +40,7 @@ type Application struct {
 	mint        nonces.Mint
 	cypher      encrypt.Cypher
 	payments    payments.Client
+	limiter     *ratelimit.Limiter
 }
 
 func (a *Application) createRoutes(router *mux.Router) {
@@ -190,6 +192,7 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store:       a.store,
 		html:        ui.Load("login.html"),
 		metrics:     a.metrics,
+		limiter:     a.limiter,
 	})
 
 	a.handleNormal(router, &profileHTTP{
@@ -423,6 +426,7 @@ type Objects struct {
 	Mint        nonces.Mint
 	Cypher      encrypt.Cypher
 	Payments    payments.Client
+	Limiter     *ratelimit.Limiter
 }
 
 func New(config *Config, objects *Objects) *Application {
@@ -439,6 +443,7 @@ func New(config *Config, objects *Objects) *Application {
 		mint:        objects.Mint,
 		cypher:      objects.Cypher,
 		payments:    objects.Payments,
+		limiter:     objects.Limiter,
 	}
 
 	// setup gauges on storage
