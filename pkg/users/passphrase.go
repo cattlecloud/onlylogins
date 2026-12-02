@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"cattlecloud.net/onlylogins/pkg/entropy"
+	"github.com/hashicorp/go-set/v3"
 	"github.com/shoenig/go-conceal"
 )
 
@@ -58,9 +59,26 @@ func ValidateSalt(salt *conceal.Bytes) error {
 	return nil
 }
 
+var (
+	forbidden = set.From([]string{
+		// XKCD
+		"correcthorsebatterystaple",
+		"CorrectHorseBatteryStaple",
+		"correct horse battery staple",
+		"correct-horse-battery-staple",
+
+		// RFC, documentation
+		"f47ac10b-58cc-4372-a567-0e02b2c3d479",
+	})
+)
+
 func ValidatePassphrase(text *conceal.Text) error {
 	if text == nil {
 		return errors.New("passphrase must not be nil")
+	}
+
+	if forbidden.Contains(text.Unveil()) {
+		return errors.New("passphrase is a well known string")
 	}
 
 	if utf8.RuneCountInString(text.Unveil()) < minimumPassphraseLength {
