@@ -9,6 +9,7 @@ import (
 
 	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
+	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/middles"
 	"cattlecloud.net/go/webtools/middles/oauth"
 	"cattlecloud.net/go/webtools/middles/oauth/nonces"
@@ -452,7 +453,11 @@ func (a *Application) Start(ctx scope.C) {
 
 	csrf := http.NewCrossOriginProtection()
 	server := &http.Server{
-		Handler: csrf.Handler(router),
+		Handler: &middles.SecurityHTTP{
+			Environment: a.environment,
+			CSP:         webtools.BuildCSP(webtools.WithScriptSrc("https://cdn.jsdelivr.net")),
+			H:           csrf.Handler(router),
+		},
 	}
 
 	// start the tcp or unix socket listener
