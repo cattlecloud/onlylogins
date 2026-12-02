@@ -48,6 +48,14 @@ func TestValidatePassphrase(t *testing.T) {
 		err := ValidatePassphrase(p)
 		must.Error(t, err)
 	})
+
+	t.Run("Forbidden", func(t *testing.T) {
+		// "correct horse battery staple" is a well known string and is
+		// rejected before any length or entropy checks run.
+		p := conceal.New("correct horse battery staple")
+		err := ValidatePassphrase(p)
+		must.Error(t, err)
+	})
 }
 
 func TestProfile_Active(t *testing.T) {

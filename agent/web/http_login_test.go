@@ -22,6 +22,10 @@ import (
 	"github.com/shoenig/test/must"
 )
 
+// testPassphrase is a passphrase that satisfies every validation rule and is
+// not on the forbidden list, so it can stand in for a real signup credential.
+const testPassphrase = "purple monkey dishwasher 42 bingo"
+
 func makeLoginRequest(t *testing.T, values url.Values) *http.Request {
 	t.Helper()
 
@@ -87,8 +91,8 @@ func TestSignupFields(t *testing.T) {
 		request := makeLoginRequest(t, url.Values{
 			"signup-email":      {"you@example.com"},
 			"signup-username":   {"alice"},
-			"signup-passphrase": {"correct horse battery staple"},
-			"signup-confirm":    {"correct horse battery staple"},
+			"signup-passphrase": {testPassphrase},
+			"signup-confirm":    {testPassphrase},
 			"notifications":     {"true"},
 			"marketing":         {"true"},
 		})
@@ -97,8 +101,8 @@ func TestSignupFields(t *testing.T) {
 
 		must.Eq(t, "you@example.com", got.Email)
 		must.Eq(t, "alice", got.Username)
-		must.Eq(t, "correct horse battery staple", got.Passphrase.Unveil())
-		must.Eq(t, "correct horse battery staple", got.Confirm.Unveil())
+		must.Eq(t, testPassphrase, got.Passphrase.Unveil())
+		must.Eq(t, testPassphrase, got.Confirm.Unveil())
 		must.True(t, got.Notifications)
 		must.True(t, got.Spam)
 		must.Nil(t, got.Salt)
@@ -108,21 +112,21 @@ func TestSignupFields(t *testing.T) {
 		request := makeLoginRequest(t, url.Values{
 			"signup-email":      {"you@example.com"},
 			"signup-username":   {"alice"},
-			"signup-passphrase": {"correct horse battery staple"},
-			"signup-confirm":    {"correct horse battery staple"},
+			"signup-passphrase": {testPassphrase},
+			"signup-confirm":    {testPassphrase},
 		})
 
 		got := (&loginHTTP{}).signupFields(request)
 
 		must.False(t, got.Notifications)
 		must.False(t, got.Spam)
-		must.Eq(t, "correct horse battery staple", got.Confirm.Unveil())
+		must.Eq(t, testPassphrase, got.Confirm.Unveil())
 	})
 
 	t.Run("missing required field", func(t *testing.T) {
 		request := makeLoginRequest(t, url.Values{
 			"signup-username":   {"alice"},
-			"signup-passphrase": {"correct horse battery staple"},
+			"signup-passphrase": {testPassphrase},
 		})
 
 		must.Panic(t, func() {
@@ -134,8 +138,8 @@ func TestSignupFields(t *testing.T) {
 		request := makeLoginRequest(t, url.Values{
 			"signup-email":      {"you@example.com"},
 			"signup-username":   {"alice"},
-			"signup-passphrase": {"correct horse battery staple"},
-			"signup-confirm":    {"correct horse battery staple"},
+			"signup-passphrase": {testPassphrase},
+			"signup-confirm":    {testPassphrase},
 			"notifications":     {"on"},
 			"marketing":         {"on"},
 		})
@@ -150,8 +154,8 @@ func TestSignupFields(t *testing.T) {
 		request := makeLoginRequest(t, url.Values{
 			"signup-email":       {"you@example.com"},
 			"signup-username":    {"alice"},
-			"signup-passphrase":  {"correct horse battery staple"},
-			"signup-confirm":     {"correct horse battery staple"},
+			"signup-passphrase":  {testPassphrase},
+			"signup-confirm":     {testPassphrase},
 			"not-used-elsewhere": {"true"},
 			"no-recovery":        {"true"},
 		})
@@ -160,7 +164,7 @@ func TestSignupFields(t *testing.T) {
 
 		must.Eq(t, "you@example.com", got.Email)
 		must.Eq(t, "alice", got.Username)
-		must.Eq(t, "correct horse battery staple", got.Passphrase.Unveil())
+		must.Eq(t, testPassphrase, got.Passphrase.Unveil())
 	})
 }
 
@@ -172,8 +176,8 @@ func TestSignup_NewUser_Redirects(t *testing.T) {
 	r := makeLoginRequest(t, url.Values{
 		"signup-email":      {"alice@example.com"},
 		"signup-username":   {"alice"},
-		"signup-passphrase": {"correct horse battery staple"},
-		"signup-confirm":    {"correct horse battery staple"},
+		"signup-passphrase": {testPassphrase},
+		"signup-confirm":    {testPassphrase},
 	})
 	w := httptest.NewRecorder()
 	routes.ServeHTTP(w, r)
@@ -192,8 +196,8 @@ func TestSignup_DuplicateUsername_RendersNiceError(t *testing.T) {
 	r1 := makeLoginRequest(t, url.Values{
 		"signup-email":      {"alice@example.com"},
 		"signup-username":   {"alice"},
-		"signup-passphrase": {"correct horse battery staple"},
-		"signup-confirm":    {"correct horse battery staple"},
+		"signup-passphrase": {testPassphrase},
+		"signup-confirm":    {testPassphrase},
 	})
 	w1 := httptest.NewRecorder()
 	routes.ServeHTTP(w1, r1)
@@ -227,8 +231,8 @@ func TestSignup_InvalidEmail_RendersValidationError(t *testing.T) {
 	r := makeLoginRequest(t, url.Values{
 		"signup-email":      {"not-an-email"},
 		"signup-username":   {"alice"},
-		"signup-passphrase": {"correct horse battery staple"},
-		"signup-confirm":    {"correct horse battery staple"},
+		"signup-passphrase": {testPassphrase},
+		"signup-confirm":    {testPassphrase},
 	})
 	w := httptest.NewRecorder()
 	routes.ServeHTTP(w, r)
@@ -247,7 +251,7 @@ func TestSignup_MismatchedPassphrases_ReturnsError(t *testing.T) {
 	r := makeLoginRequest(t, url.Values{
 		"signup-email":      {"alice@example.com"},
 		"signup-username":   {"alice"},
-		"signup-passphrase": {"correct horse battery staple"},
+		"signup-passphrase": {testPassphrase},
 		"signup-confirm":    {"completely different but still long enough"},
 	})
 	w := httptest.NewRecorder()
@@ -286,7 +290,7 @@ func TestLogin_RateLimited(t *testing.T) {
 
 	r := makeLoginRequest(t, url.Values{
 		"username":   {"alice"},
-		"passphrase": {"correct horse battery staple"},
+		"passphrase": {testPassphrase},
 	})
 	r.RemoteAddr = ip + ":1234"
 
