@@ -12,14 +12,17 @@ import (
 	"cattlecloud.net/go/forms"
 	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
+	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/htmx"
 	"cattlecloud.net/go/webtools/middles"
 	"cattlecloud.net/go/webtools/middles/identity"
+	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/onlylogins/agent/web/pages"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
 	"cattlecloud.net/onlylogins/pkg/users"
+	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/go-conceal"
 )
 
@@ -28,6 +31,8 @@ type passphraseHTTP struct {
 	store   database.Store
 	session middles.Sessions[users.Identity]
 	html    *template.Template
+	metrics *metrics.Set
+	limiter *ratelimit.Limiter
 }
 
 func (h *passphraseHTTP) Path() string {
@@ -88,6 +93,12 @@ func (h *passphraseHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Reques
 	// if user is not logged in, redirect to login page
 	if !session.Active() {
 		return htmx.SetRedirect(w, "/login")
+	}
+
+	// reject abusive bursts before doing any expensive work
+	if !h.limiter.Allow(webtools.Origins(r).From()) {
+		h.count("ol_passphrase_limited_total")
+		return problem(w, ErrManyAttempts)
 	}
 
 	request := h.requestFrom(r)
@@ -159,4 +170,9 @@ func (h *passphraseHTTP) description() string {
 	const text = `
 	Change the passphrase used to encrypt your data.`
 	return format.PageDescription(text)
+}
+
+// count increments the named counter metric.
+func (h *passphraseHTTP) count(metric string) {
+	h.metrics.GetOrCreateCounter(metric).Inc()
 }

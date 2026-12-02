@@ -12,6 +12,7 @@ import (
 
 	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
+	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
@@ -19,6 +20,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
+	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/test/must"
 )
@@ -34,6 +36,8 @@ func newPassphraseHandler(t *testing.T, store database.Store) (*mocks.Sessions, 
 		store:   store,
 		session: scache,
 		html:    ui.Load("passphrase.html"),
+		metrics: metrics.NewSet(),
+		limiter: ratelimit.New(33, time.Hour),
 	}
 
 	return scache, session(handler, scache)
@@ -280,4 +284,50 @@ func TestPassphrase_POST_not_logged_in(t *testing.T) {
 
 	must.Eq(t, http.StatusFound, w.Code)
 	must.Eq(t, "/login", w.Header().Get("HX-Redirect"))
+}
+
+func TestPassphrase_RateLimited(t *testing.T) {
+	t.Parallel()
+
+	const ip = "203.0.113.7"
+
+	// exhaust the single allowed attempt so the next one is rejected
+	limiter := ratelimit.New(1, time.Hour)
+	must.True(t, limiter.Allow(ip))
+
+	store := mockdb.Open(t)
+	scache := mocks.NewSessions()
+	metset := metrics.NewSet()
+	handler := session(&passphraseHTTP{
+		log:     ulog.New("test"),
+		store:   store,
+		session: scache,
+		html:    ui.Load("passphrase.html"),
+		metrics: metset,
+		limiter: limiter,
+	}, scache)
+
+	const oldPass = "correct horse battery staple"
+	const newPass = "brand new battery horse staple"
+
+	uid, _ := newPassphraseUser(t, store, "alice", oldPass)
+
+	cookie := scache.Create(uid, time.Minute)
+	request := requestPost(t, "/profile/passphrase", cookie, url.Values{
+		"previous":   {oldPass},
+		"passphrase": {newPass},
+		"confirm":    {newPass},
+	})
+	request.RemoteAddr = ip + ":1234"
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, request)
+
+	// the generic message is rendered and reveals nothing about the account
+	body := w.Body.String()
+	must.StrContains(t, body, ErrManyAttempts.Error())
+	must.StrNotContains(t, body, "passphrase has been updated")
+
+	// the rejection is counted
+	must.Eq(t, uint64(1), metset.GetOrCreateCounter("ol_passphrase_limited_total").Get())
 }
