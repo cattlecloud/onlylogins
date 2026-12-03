@@ -206,24 +206,32 @@ body > .contains {
   font-variant-numeric: tabular-nums;
 }
 
-.modpage.user > .content .usage-bar {
+.modpage.user > .content .usage-fill {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
   height: 0.5rem;
   background-color: #e9ecef;
   border-radius: 999px;
   overflow: hidden;
 }
 
-.modpage.user > .content .usage-fill {
-  height: 100%;
+.modpage.user > .content .usage-fill::-webkit-progress-bar {
+  background-color: #e9ecef;
   border-radius: 999px;
-  transition: width 0.2s ease;
 }
 
-.modpage.user > .content .usage-fill.normal   { background-color: #2e7d32; }
-.modpage.user > .content .usage-fill.high     { background-color: #ed8936; }
-.modpage.user > .content .usage-fill.veryhigh { background-color: #e67700; }
-.modpage.user > .content .usage-fill.redline  { background-color: var(--primary-color); }
-.modpage.user > .content .usage-fill.overage  { background-color: #9b1c1c; }
+.modpage.user > .content .usage-fill.normal::-webkit-progress-value,
+.modpage.user > .content .usage-fill.normal::-moz-progress-bar { background-color: #2e7d32; }
+.modpage.user > .content .usage-fill.high::-webkit-progress-value,
+.modpage.user > .content .usage-fill.high::-moz-progress-bar { background-color: #ed8936; }
+.modpage.user > .content .usage-fill.veryhigh::-webkit-progress-value,
+.modpage.user > .content .usage-fill.veryhigh::-moz-progress-bar { background-color: #e67700; }
+.modpage.user > .content .usage-fill.redline::-webkit-progress-value,
+.modpage.user > .content .usage-fill.redline::-moz-progress-bar { background-color: var(--primary-color); }
+.modpage.user > .content .usage-fill.overage::-webkit-progress-value,
+.modpage.user > .content .usage-fill.overage::-moz-progress-bar { background-color: #9b1c1c; }
 
 /* login history panel */
 .modpage.user .history {

@@ -91,6 +91,10 @@
 }
 
 .middle.patreon .meter {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
   height: 0.5rem;
   margin: 0.85rem 0 0.5rem;
   overflow: hidden;
@@ -99,22 +103,33 @@
   border-radius: var(--radius-pill);
 }
 
-.middle.patreon .meter .fill {
-  display: block;
-  height: 100%;
+.middle.patreon .meter::-webkit-progress-bar {
+  background: var(--surface-raised);
+  border-radius: var(--radius-pill);
+}
+
+.middle.patreon .meter::-webkit-progress-value {
   background: var(--primary);
 }
 
-.middle.patreon .meter .fill.high {
+.middle.patreon .meter::-moz-progress-bar {
+  background: var(--primary);
+}
+
+.middle.patreon .meter.high::-webkit-progress-value,
+.middle.patreon .meter.high::-moz-progress-bar {
   background: var(--primary-hover);
 }
 
-.middle.patreon .meter .fill.veryhigh {
+.middle.patreon .meter.veryhigh::-webkit-progress-value,
+.middle.patreon .meter.veryhigh::-moz-progress-bar {
   background: #cf7f2c;
 }
 
-.middle.patreon .meter .fill.redline,
-.middle.patreon .meter .fill.overage {
+.middle.patreon .meter.redline::-webkit-progress-value,
+.middle.patreon .meter.redline::-moz-progress-bar,
+.middle.patreon .meter.overage::-webkit-progress-value,
+.middle.patreon .meter.overage::-moz-progress-bar {
   background: var(--danger-solid);
 }
 

@@ -44,9 +44,8 @@
         <h2>{{.Plan.Label}}</h2>
         <p class="usage-count">{{.Documents}} / {{.Plan.DocumentsLimit}} documents</p>
       </div>
-      <div class="meter" role="img" aria-label="{{.Documents}} of {{.Plan.DocumentsLimit}} documents used">
-        <span class="fill {{.Level}}" style="width: {{.Percent}}%"></span>
-      </div>
+      <progress class="meter {{.Level}}" max="100" value="{{.Percent}}"
+        aria-label="{{.Documents}} of {{.Plan.DocumentsLimit}} documents used">{{.Percent}}%</progress>
       <p class="usage-hint">{{.Remaining}} documents remaining.</p>
 
       {{if $.Section.IsPatreon}}
