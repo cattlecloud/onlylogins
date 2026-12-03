@@ -11,97 +11,123 @@
       easy to remember.
     </p>
     <p>
-      OnlyLogins requires a passphrase of at least 16 characters. Long
-      passphrases made from several unrelated words are easier to remember and
-      much harder to guess than short passwords with lots of symbols. The
-      classic XKCD comic <a href="https://xkcd.com/936/">correct horse battery staple</a>
-      example is a good model to follow. Avoid common phrases, song lyrics,
+      The minimum length requirement for your passphrase is 16 characters. Yes,
+      that is very high! Studies show long passphrases made from several
+      unrelated words are easier to remember and much more difficult to guess
+      than short passwords with lots of symbols. The classic XKCD
+      <a href="https://xkcd.com/936/">correct horse battery staple</a> comic
+      is a good example to follow. Try to avoid common phrases, song lyrics,
       quotes, and long runs of repeated or sequential characters such as
-      <code>aaaaa</code> or <code>12345</code>.
+      <code>ababab</code> or <code>123456</code>.
     </p>
     <p>
-      The 16-character minimum comes from the United States National Institute
-      of Standards and Technology (NIST). Their digital identity guidelines,
-      <a href="https://pages.nist.gov/800-63-4/sp800-63b.html">SP 800-63B</a>,
-      require a minimum of 15 characters for a passphrase that is the only
-      factor protecting an account. OnlyLogins follows that requirement and
-      adds one more character for good measure. On top of the length
-      requirement, your passphrase must also contain at least 72 bits of
-      entropy, which ensures a long passphrase is not just padded with repeated
-      or predictable characters.
+      The 16 character minimum comes from the United States National Institute
+      of Standards and Technology (NIST). They publish a document called 
+      <a href="https://pages.nist.gov/800-63-4/sp800-63b.html">SP 800-63B</a>
+      which lays out industry standards for digital identity guidelines. The
+      recommendation is a minimum of 15 characters for a passphrase that is the
+      only factor protecting an account. Onlylogins goes a step above that
+      requirement and mandates a minimum of 72 bits of entropy (randomness) for
+      the passphrase to be accepted. If you see an error message about not
+      enough randomness, it's because your passphrase probably has too many
+      repeated or predictable characters.
     </p>
     <p>
-      Use a passphrase that is unique to OnlyLogins. Do not reuse a passphrase
-      from another website and do not store it in email, chat, or any other
-      online account. <strong>There is no recovery mechanism.</strong> If you
-      forget your passphrase, no one, including OnlyLogins support, can restore
-      your data. Consider keeping a written copy offline in a secure physical
-      safe.
+      <strong>Use a passphrase that is unique to OnlyLogins.</strong>
+    </p>
+    <p>
+      Never reuse a passphrase from another website. This is the number one
+      cause of identity theft, where your duplicated credentials are leaked in
+      the data breach of one website and used to access your data on other
+      websites. Also, never store your passphrase in an email, a chat message,
+      or anywhere else online.
+    </p>
+    <p>
+      <strong>There is no recovery mechanism for your passphrase.</strong>
+    </p>
+    <p>
+      If you forget your passphrase, <strong>nobody</strong> is able to
+      recover it for you. Even with direct access to the underlying database
+      it is not possible to decrypt your data without your passphrase. The
+      support staff of OnlyLogins will not be able to help you. Encryption is
+      designed the way it is to be secure and that means you are responsible
+      for maintaining backups and remembering the passphrase to access your
+      account. Consider keeping a paper copy of your passphrase in an offline
+      secure safe, such as in a safety-deposit box.
     </p>
   </section>
 
   <section id="documents">
     <h2>Secure documents</h2>
     <p>
-      A <strong>document</strong> is a single secure record for one account,
-      website, or service. For example you might create one for your email
-      login, one for your electric service provider, one for your Twitter. The
-      contents of each document are encrypted using the secure passphrase used
-      to log into OnlyLogins.
+      Your data is organized into <strong>documents</strong>. Each document
+      stores data for one website, account, or service. For example you might
+      create a document to store your Spotify login credentials, another one
+      for your Amazon login, and another for your electric company's bill
+      payment portal. The contents of each document are securely encrypted
+      using the passphrase you create to log into OnlyLogins. Without that
+      passphrase, the data in each document cannot be decrypted.
     </p>
     <p>
-      Each document lives inside a folder so you can group related things
-      together. Inside a document you can store:
+      Inside a document you can store:
     </p>
     <ul>
-      <li>link(s) to the website</li>
-      <li>username(s)</li>
-      <li>password(s)</li>
-      <li>key/value pairs (for security questions, recovery codes, service keys)</li>
-      <li>a secure note (for any additional information)</li>
+      <li>Website <strong>links</strong> to bookmark</li>
+      <li>The <strong>usernames</strong> to login with</li>
+      <li>The <strong>passwords</strong> to login with</li>
+      <li>Associated <strong>codes</strong> for recovery, API keys, etc.</li>
+      <li>A <strong>note</strong> for any additional information</li>
     </ul>
     <p>
-      Most users create one document per website or per service. Pick a
-      short, recognizable name for the document. Simply using the website or
-      service name is usually a good choice (for example
-      <code>amazon</code>, <code>netflix</code>, or <code>twitter</code>).
+      A typicall document will store credentials for one account on a website
+      or service. Pick a short and recognizable name for the document. Simply
+      using the name of the website or service is often a good choice, like
+      <code>Amazon</code>, or <code>Spotify</code>.
     </p>
   </section>
 
   <section id="folders">
     <h2>Folders</h2>
     <p>
-      A <strong>folder</strong> is used to group together common documents. You
-      might create a "socials" folder to keep Twitter, Facebook, Reddit
-      documents in one place, for example. You may create as many folders as
-      you would like, and each folder may contain any number of documents.
+      Your documents are organized into <strong>folders</strong>. Each folder
+      can be setup to contain thematically similar documents. You might create
+      a "Socials" folder to contain documents for Twitter, Facebook, Reddit,
+      and a "Streaming" folder to contain Netflix, Spotify, HBO, ando others.
     </p>
     <p>
-      Your account comes with a "miscellaneous" folder by default to help you
-      get started.
+      Each folder is associated with an Icon to help you quickly find what you
+      are looking for after logging in. Your account comes with a "miscellaneous"
+      folder by default to help you get started.
     </p>
   </section>
 
   <section id="password-generator">
     <h2>Password generators</h2>
     <p>
+      Unlike the passphrase associated with your OnlyLogins account, individual
+      passwords for logging into other websites should be totally random and
+      made up of a variety of uppercase and lowercase characters, in addition to
+      numbers and punctuation symbols.
+    </p>
+    <p>
       Strong passwords need to be unique, long, and random. OnlyLogins has a
       built-in password generator that is capable of generating very secure
-      passwords. It is the most ideal option for creating new login
-      credentials.
+      passwords. It is the most ideal option for creating login credentials.
     </p>
     <p>
       When you add a password to a document, use the <strong>Generate</strong>
       button next to the password field to create a strong random password.
-      The password appears masked; use the button next to it to reveal what
-      was generated.
+      Initially the password will appear masked (a bunch of dots). Click the
+      Reveal button to show the generated password, or click the Copy button
+      to copy the password to your clipboard to paste elsewhere.
     </p>
     <p>
       The <a href="/tools/generate">Generate</a> tool is available for anybody
-      to generate secure random passwords. Choose the length and the specific
-      character sets to draw from to fit your password into any given input
-      requirements. The value is securely created on the OnlyLogins server and
-      never stored in your account.
+      to generate secure random passwords. You do not need an OnlyLogins account
+      to use the Generate tool for creating a password. Many password input
+      fields will dictate the use of upper and lower case characters, numeric
+      digits, and symbols. The generate tool enables you to select the character
+      sets to draw from when generating a secure random password.
     </p>
   </section>
 </div>

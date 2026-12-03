@@ -64,7 +64,7 @@ func (h *sitemapAPI) get(ctx scope.C, w http.ResponseWriter, _ *http.Request) er
 func (h *sitemapAPI) create(_ scope.C) (sitemaps.Site, error) {
 	const basics = 12
 	today := sitemaps.DayFrom(time.Now())
-	origin := sitemaps.CalendarDay{Year: 2026, Month: 11, Day: 13}
+	origin := sitemaps.CalendarDay{Year: 2026, Month: 12, Day: 3}
 	urls := make(sitemaps.Site, 0, basics)
 
 	// home page
