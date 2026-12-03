@@ -180,6 +180,10 @@
 }
 
 .middle.profile .meter {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
   height: 0.5rem;
   overflow: hidden;
   background: var(--surface-raised);
@@ -187,22 +191,33 @@
   border-radius: var(--radius-pill);
 }
 
-.middle.profile .meter .fill {
-  display: block;
-  height: 100%;
+.middle.profile .meter::-webkit-progress-bar {
+  background: var(--surface-raised);
+  border-radius: var(--radius-pill);
+}
+
+.middle.profile .meter::-webkit-progress-value {
   background: var(--primary);
 }
 
-.middle.profile .meter .fill.high {
+.middle.profile .meter::-moz-progress-bar {
+  background: var(--primary);
+}
+
+.middle.profile .meter.high::-webkit-progress-value,
+.middle.profile .meter.high::-moz-progress-bar {
   background: var(--primary-hover);
 }
 
-.middle.profile .meter .fill.veryhigh {
+.middle.profile .meter.veryhigh::-webkit-progress-value,
+.middle.profile .meter.veryhigh::-moz-progress-bar {
   background: #cf7f2c;
 }
 
-.middle.profile .meter .fill.redline,
-.middle.profile .meter .fill.overage {
+.middle.profile .meter.redline::-webkit-progress-value,
+.middle.profile .meter.redline::-moz-progress-bar,
+.middle.profile .meter.overage::-webkit-progress-value,
+.middle.profile .meter.overage::-moz-progress-bar {
   background: var(--danger-solid);
 }
 

@@ -15,9 +15,8 @@
     <span class="stat-key">usage</span>
     <div class="stat-value">
       <span class="usage-count">{{.User.Usage.Documents}} / {{.User.Plan.DocumentsLimit}}</span>
-      <div class="usage-bar">
-        <div class="usage-fill {{.User.Usage.Level}}" style="width: {{.User.Usage.Percent}}%"></div>
-      </div>
+      <progress class="usage-fill {{.User.Usage.Level}}" max="100"
+        value="{{.User.Usage.Percent}}">{{.User.Usage.Percent}}%</progress>
     </div>
   </div>
 </div>

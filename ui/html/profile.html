@@ -37,12 +37,11 @@
         <span class="usage-count">{{.Section.Profile.Usage.Documents}} / {{.Section.Profile.Usage.Plan.DocumentsLimit}} documents</span>
         <span class="usage-percent {{.Section.Profile.Usage.Level}}">{{.Section.Profile.Usage.Percent}}%</span>
       </div>
-      <div
-        class="meter"
-        role="img"
-        aria-label="{{.Section.Profile.Usage.Documents}} of {{.Section.Profile.Usage.Plan.DocumentsLimit}} documents used">
-        <span class="fill {{.Section.Profile.Usage.Level}}" style="width: {{.Section.Profile.Usage.Percent}}%"></span>
-      </div>
+      <progress
+        class="meter {{.Section.Profile.Usage.Level}}"
+        max="100"
+        value="{{.Section.Profile.Usage.Percent}}"
+        aria-label="{{.Section.Profile.Usage.Documents}} of {{.Section.Profile.Usage.Plan.DocumentsLimit}} documents used">{{.Section.Profile.Usage.Percent}}%</progress>
       <p class="usage-hint">{{.Section.Profile.Usage.Remaining}} documents remaining.</p>
     </div>
   </section>
