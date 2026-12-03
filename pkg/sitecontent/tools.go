@@ -22,25 +22,25 @@ func Tools() []Tool {
 	return []Tool{
 		{
 			Name:        "Generate",
-			Description: "Create a secure random password. Choose the length and the character sets used to generate a secure password.",
+			Description: "Use the generate tool to create a secure random password. Choose the password length, the character sets used, and detect the password strength.",
 			Path:        "/tools/generate",
 			Action:      "Generate a password",
 		},
 		{
 			Name:        "Send",
-			Description: "Create encrypted, self-destructing secret messages with a one-time link and an expiration timer. The recipient reads the message exactly once.",
+			Description: "Use the send tool to create encrypted, self-destructing messages in a web link that you can send securely to any recipient. They can read the message exactly once and the message is destroyed.",
 			Path:        "/tools/send",
 			Action:      "Send a secret",
 		},
 		{
 			Name:        "Export",
-			Description: "Download a complete backup of your account, including every document's weblinks, usernames, passwords, key/value pairs, and notes, as one TOML file.",
+			Description: "Download a complete backup of your account. This includes your links, usernames, passwords, codes and notes. Store your downloaded backup file offline.",
 			Path:        "/tools/export",
 			Action:      "Export a backup",
 		},
 		{
 			Name:        "Import",
-			Description: "Restore a previously exported TOML backup into your account. Missing folders and documents are recreated, and you can optionally overwrite conflicts.",
+			Description: "Restore a previously exported backup file into your account. Missing folders and documents are recreated, and you can optionally overwrite conflicts.",
 			Path:        "/tools/import",
 			Action:      "Import a backup",
 		},
