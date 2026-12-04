@@ -23,6 +23,13 @@ dial-timeout     = "250ms"
 default-ttl      = "15s"
 idle-connections = 1
 
+[smtp]
+outbound = "mail.example.com"
+port     = 456
+username = ""
+password = ""
+from     = "no-reply@onlylogins.net"
+
 [crons.db-snapshots]
 schedule = "0 2 * * *"
 

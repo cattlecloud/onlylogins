@@ -16,6 +16,7 @@ import (
 	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
+	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
@@ -40,6 +41,7 @@ type Application struct {
 	mint        nonces.Mint
 	cypher      encrypt.Cypher
 	payments    payments.Client
+	emails      *emails.Queue
 	limiter     *ratelimit.Limiter
 }
 
@@ -428,6 +430,7 @@ type Objects struct {
 	Mint        nonces.Mint
 	Cypher      encrypt.Cypher
 	Payments    payments.Client
+	Emails      *emails.Queue
 	Limiter     *ratelimit.Limiter
 }
 
@@ -445,6 +448,7 @@ func New(config *Config, objects *Objects) *Application {
 		mint:        objects.Mint,
 		cypher:      objects.Cypher,
 		payments:    objects.Payments,
+		emails:      objects.Emails,
 		limiter:     objects.Limiter,
 	}
 
