@@ -24,10 +24,17 @@ const (
 	// since the entropy of a chosen passphrase is difficult to measure, so the
 	// entropy requirement below is a house rule of our own.
 	//
+	// The floor is deliberately set well below the capacity of a generated
+	// passphrase (log2(pool) * length) because entropy.Bits measures the
+	// empirical Shannon entropy of the actual characters, a biased (low)
+	// estimator for short strings. A random draw with coincidental repeats can
+	// measure far below its true entropy, so a floor too close to capacity
+	// false-rejects legitimate passphrases.
+	//
 	// Some casual reading on the subject:
 	// https://pages.nist.gov/800-63-4/sp800-63b.html
 	minimumPassphraseLength  = 16 // NIST SP 800-63B requires 15
-	minimumPassphraseEntropy = 72 // house rule; see above
+	minimumPassphraseEntropy = 64 // house rule; see above
 	saltLength               = 16 // house rule
 )
 
