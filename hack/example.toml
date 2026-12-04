@@ -74,7 +74,8 @@ idle-connections = 1
 outbound = "mail.example.com"
 
 # the outbound smtp server port
-port     = 456
+# must be capable of STARTTLS; direct SSL is unsupported
+port     = 587
 
 # the smtp auth username
 username = ""

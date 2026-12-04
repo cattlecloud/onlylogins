@@ -326,6 +326,28 @@ advertise = "https://onlylogins.example.com"
 error. `advertise` is always required and must be the public URL clients use to
 reach the instance, since it is used to generate absolute links.
 
+#### SMTP Email
+
+Configuring an SMTP server for outbound email is optional. If the `[smtp]`
+block is omitted, OnlyLogins disables email and sends nothing.
+
+```toml
+[smtp]
+outbound  = "mail.example.com"
+port      = 587
+username  = ""
+password  = ""
+from      = "no-reply@onlylogins.example.com"
+reply-to  = "support@onlylogins.example.com"
+```
+
+- `outbound` and `port` identify the SMTP server; it must support STARTTLS
+  (direct SSL is unsupported).
+- `username` and `password` are optional, but must be set together
+  (all or nothing) when the server requires authentication.
+- `from` is the address used in the "From" field; `reply-to` optionally sets
+  the "Reply-To" field.
+
 ### TPM group
 
 Note: run the agent as a dedicated service user that belongs to the `tss` group.
