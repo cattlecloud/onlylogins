@@ -1,8 +1,19 @@
-# onlylogins configuration
+# onlylogins configuration (local)
+#
+# This dev.toml configuration is useful for local development.
+#
+# Configuration blocks for [memcached], [stripe], and [smtp] are omitted, and
+# their corresponding feature implementations will automatically be disabled.
+#
+# The [vault] block is set to use a plaintext passphrase rather than using the
+# TPM configuration options. This is not suitable for production environments.
+#
+# For a more complete configuration example, see the example.toml configuration
+# file also in the hack/ directory.
 
 [runtime]
 environment = "local"
-domain      = "onlylogins.net"
+domain      = "example.local"
 
 [users]
 admins      = [2]
@@ -10,25 +21,11 @@ admins      = [2]
 [http]
 address   = "localhost"
 port      = 3000
-socket    = ""
 advertise = "http://localhost:3000"
 
 [database]
 path      = "/tmp/onlylogins.database"
 snapshots = "/tmp/snapshots"
-
-[memcache]
-instances        = ["/tmp/mc.sock"]
-dial-timeout     = "250ms"
-default-ttl      = "15s"
-idle-connections = 1
-
-[smtp]
-outbound = "mail.example.com"
-port     = 456
-username = ""
-password = ""
-from     = "no-reply@onlylogins.net"
 
 [crons.db-snapshots]
 schedule = "0 2 * * *"
@@ -50,9 +47,3 @@ schedule = "15 * * * *"
 
 [vault]
 passphrase = "f47ac10b-58cc-4372-a567-0e02b2c3d479"
-
-[stripe]
-secret_key         = ""
-publishable_key    = ""
-webhook_secret     = ""
-patreon_product_id = ""

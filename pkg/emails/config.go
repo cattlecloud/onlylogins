@@ -14,8 +14,13 @@ type Config struct {
 	ReplyTo  string `toml:"reply-to"`
 }
 
+// Empty reports whether the SMTP configuration is absent (disabled).
+func (c *Config) Empty() bool {
+	return c == nil
+}
+
 func (c *Config) Validate() error {
-	if c == nil {
+	if c.Empty() {
 		return nil
 	}
 

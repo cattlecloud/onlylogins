@@ -51,8 +51,13 @@ type Config struct {
 	Instances       []string      `toml:"instances"`
 }
 
+// Empty reports whether the memcached configuration is absent (disabled).
+func (c *Config) Empty() bool {
+	return c == nil
+}
+
 func (c *Config) Validate() error {
-	if c == nil {
+	if c.Empty() {
 		// using memcached is optional; missing section implies disabled
 		return nil
 	}
