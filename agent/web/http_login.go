@@ -20,6 +20,8 @@ import (
 	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
+	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -34,6 +36,8 @@ type loginHTTP struct {
 	environment runtime.Environment
 	html        *template.Template
 	metrics     *metrics.Set
+	emails      *emails.Queue
+	composer    *messages.Composer
 	limiter     *ratelimit.Limiter
 }
 
@@ -202,11 +206,22 @@ func (h *loginHTTP) signup(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 	// set the session cookie
 	http.SetCookie(w, h.session.Create(userID, sessions.IdleTimeout))
 
+	// send a signup welcome email
+	h.email(request)
+
 	// count the new signup
 	h.count("ol_signups_total")
 
 	// send user to the homepage
 	return htmx.SetRedirect(w, "/")
+}
+
+func (h *loginHTTP) email(r *users.CreateUserRequest) {
+	if !r.Notifications {
+		return
+	}
+
+	h.emails.Submit(h.composer.Signup(r.Email))
 }
 
 func (h *loginHTTP) cookie(key *conceal.Bytes) *http.Cookie {
