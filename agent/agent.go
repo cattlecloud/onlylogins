@@ -30,6 +30,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/ignore"
+	"github.com/shoenig/lang"
 	"oss.indeed.com/go/libemail"
 )
 
@@ -96,7 +97,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 	cypher := encrypt.NewFromConfig(l.config.Cypher)
 
 	// stripe payments client
-	stripec := payments.New(l.config.Stripe)
+	stripec := lang.Maybe(l.config.Stripe.Empty(), payments.Null(), payments.New(l.config.Stripe))
 
 	// email smtp outbound server
 	equeue, composer := l.emails(mets)
@@ -152,7 +153,7 @@ func (l *OnlyLogins) connectDB(parent scope.C) (database.Store, error) {
 }
 
 func (l *OnlyLogins) cache(mets *metrics.Set) memcache.Client {
-	if l.config.Cache == nil {
+	if l.config.Cache.Empty() {
 		l.log.W.Fmt("memcached is disabled; sessions are volatile")
 		return memcache.Null()
 	}
@@ -170,7 +171,7 @@ func (l *OnlyLogins) cache(mets *metrics.Set) memcache.Client {
 }
 
 func (l *OnlyLogins) emails(mets *metrics.Set) (*emails.Queue, *messages.Composer) {
-	if l.config.SMTP == nil {
+	if l.config.SMTP.Empty() {
 		l.log.W.Fmt("smtp is disabled; no emails will be sent")
 		return emails.New(mets, emails.Null()), new(messages.Composer)
 	}

@@ -14,15 +14,9 @@ type Config struct {
 	PatreonProductID string `toml:"patreon_product_id"`
 }
 
+// Empty reports whether the Stripe configuration is absent (disabled).
 func (c *Config) Empty() bool {
-	if c == nil {
-		return true
-	}
-	secret := c.SecretKey == ""
-	publishable := c.PublishableKey == ""
-	webhook := c.WebhookSecret == ""
-	patreon := c.PatreonProductID == ""
-	return secret && publishable && webhook && patreon
+	return c == nil
 }
 
 func (c *Config) Validate() error {

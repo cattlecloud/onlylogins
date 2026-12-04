@@ -9,14 +9,32 @@ import (
 	"github.com/shoenig/test/must"
 )
 
+func TestConfig_Empty(t *testing.T) {
+	t.Parallel()
+
+	t.Run("nil", func(t *testing.T) {
+		c := (*Config)(nil)
+		must.True(t, c.Empty())
+	})
+
+	t.Run("set", func(t *testing.T) {
+		c := &Config{SecretKey: "sk_test_123"}
+		must.False(t, c.Empty())
+	})
+}
+
 func TestConfig_Validate(t *testing.T) {
 	t.Parallel()
 
 	t.Run("nil", func(t *testing.T) {
 		c := (*Config)(nil)
+		must.NoError(t, c.Validate())
+	})
+
+	t.Run("empty", func(t *testing.T) {
+		c := &Config{}
 		err := c.Validate()
-		must.NoError(t, err)
-		must.Empty(t, c)
+		must.ErrorContains(t, err, "payments secret_key not set")
 	})
 
 	t.Run("missing secret_key", func(t *testing.T) {

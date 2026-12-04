@@ -40,7 +40,13 @@ type client struct {
 }
 
 // New creates a real implementation of Client for interacting with Stripe.
+//
+// A nil config returns the null client, which disables Stripe interactions.
 func New(config *Config) Client {
+	if config.Empty() {
+		return Null()
+	}
+
 	stripe.Key = config.SecretKey
 	return &client{
 		secretKey:        config.SecretKey,

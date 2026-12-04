@@ -1,0 +1,153 @@
+# onlylogins configuration (production)
+#
+# This example.toml configuration is a reference for deployment into production
+# environments that make use of the full suite of features.
+
+# The onlylogins runtime configuration
+[runtime]
+
+# environment can be "local", "staging", or "production"
+environment = "production"
+
+# set with your own domain if self hosting
+domain      = "onlylogins.example.com"
+
+# The onlylogins users configuration
+[users]
+
+# admins are the list of user IDs that have access to administrative features
+# the first user to sign up is assigned ID=2 and is assumed to be an admin
+admins      = [2]
+
+# The onlylogins http configuration
+[http]
+
+# the process will bind to this network address
+# must set with port; exclusive with socket
+address   = "localhost"
+
+# the process will listen on this tcp port
+# must set with address; exclusive with socket
+port      = 3000
+
+# use socket to listen to a unix domain socket instead of using a tcp interface
+# exclusive with address and port
+socket    = ""
+
+# the advertise address is used when generating self-referential links in HTML
+# template rendering
+advertise = "https://onlylogins.example.com"
+
+# The onlylogins database configuration
+[database]
+
+# the path to the database file; self creates @ 0600
+path      = "/var/lib/onlylogins/onlylogins.database"
+
+# the path to the database snapshots directory; self creates @ 0700 and
+# snapshot database files @ 0600
+# best practice to place this on a separate physical drive
+snapshots = "/mnt/snapshots/onlylogins"
+
+# The onlylogins memcache configuration
+[memcache]
+
+# the memcached instances to connect to for session caching
+# can be unix domain socket paths, or address:port for tcp connections
+instances        = ["/var/lib/memcached/mc.sock"]
+
+# the dial timeout to the memcached process
+dial-timeout     = "250ms"
+
+# the default timeout for user sessions
+# a sliding window will keep the session refreshed until a ttl of no-activity
+# is exceeded
+default-ttl      = "10m"
+
+# the number of idle connections to allow to the memcached instance(s)
+idle-connections = 1
+
+# The onlylogins SMTP email service configuration
+[smtp]
+
+# the outbound smtp server address
+outbound = "mail.example.com"
+
+# the outbound smtp server port
+port     = 456
+
+# the smtp auth username
+username = ""
+
+# the smtp auth password
+password = ""
+
+# the email address to set on "From" fields
+from     = "no-reply@onlylogins.example.com"
+
+# The onlylogins vault configuration
+#
+# note: in staging or production environments the use of a plaintext passphrase
+# is prohibited by the onlylogins agent. the use of a tpm is mandatory.
+[vault]
+
+# the unix device of your trusted platform module (TPM)
+# for v2 devices this will be the resource manager for the device
+# list available devices using the "onlylogins tpm devices" command
+device = "/dev/tpmrm0"
+
+# the sealed credential information containing encrypted passphrase
+# create using the "onlylogins tpm seal" command
+sealed = "/etc/onlylogins/sealed"
+
+# The onlylogins stripe configuration
+[stripe]
+
+# managed via stripe
+secret_key         = "sk_live_..."
+
+# managed via stripe
+publishable_key    = "pk_live_..."
+
+# managed via stripe
+webhook_secret     = "whsec_..."
+
+# managed via stripe
+patreon_product_id = "price_..."
+
+# The onlylogins database snapshot cron configuration
+[crons.db-snapshots]
+
+# every day at 2:00 AM
+schedule = "0 2 * * *"
+
+# The onlylogins database daily maintenance cron configuration
+[crons.db-daily]
+
+# every day at 3:00 AM
+schedule = "0 3 * * *"
+
+# The onlylogins database weekly maintenance cron configuration
+[crons.db-weekly]
+
+# every Sunday at 4:00 AM
+schedule = "0 4 * * 0"
+
+# The onlylogins database monthly maintenance cron configuration
+[crons.db-monthly]
+
+# on the 1st of each month at 5:00 AM
+schedule = "0 5 1 * *"
+
+# The onlylogins database subscriptions reconciliation cron configuration
+[crons.sync-subscriptions]
+
+# every day at 3:00 AM
+schedule = "0 3 * * *"
+
+# The onlylogins database stripe events reconciliation cron configuration
+[crons.stripe-events]
+
+# every hour at 15 minutes past the hour
+schedule = "15 * * * *"
+
