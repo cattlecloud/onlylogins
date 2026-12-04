@@ -10,16 +10,21 @@ import (
 	"testing"
 	"time"
 
+	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
 	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
+	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
+	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/gorilla/mux"
 	"github.com/shoenig/test/must"
+	"oss.indeed.com/go/libemail"
 )
 
 // testPassphrase is a passphrase that satisfies every validation rule and is
@@ -305,4 +310,67 @@ func TestLogin_RateLimited(t *testing.T) {
 
 	// the rejection is counted
 	must.Eq(t, uint64(1), metset.GetOrCreateCounter("ol_logins_limited_total").Get())
+}
+
+// recordingSender captures every message it is asked to send.
+type recordingSender struct {
+	sent chan libemail.Message
+}
+
+func (r *recordingSender) Send(m libemail.Message) error {
+	r.sent <- m
+	return nil
+}
+
+func TestLoginHTTP_email_NotificationsEnabled(t *testing.T) {
+	t.Parallel()
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	ctx, cancel := scope.WithCancel(t.Context())
+	defer cancel()
+	q.Start(ctx)
+
+	h := &loginHTTP{
+		emails: q,
+		composer: &messages.Composer{
+			From:    "no-reply@onlylogins.net",
+			BaseURL: "https://onlylogins.net",
+		},
+	}
+
+	h.email(&users.CreateUserRequest{
+		Email:         "alice@example.com",
+		Notifications: true,
+	})
+
+	select {
+	case m := <-sent:
+		must.Eq(t, []string{"alice@example.com"}, m.Recipients())
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the welcome email")
+	}
+}
+
+func TestLoginHTTP_email_NotificationsDisabled(t *testing.T) {
+	t.Parallel()
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	h := &loginHTTP{
+		emails: q,
+		composer: &messages.Composer{
+			From:    "no-reply@onlylogins.net",
+			BaseURL: "https://onlylogins.net",
+		},
+	}
+
+	h.email(&users.CreateUserRequest{
+		Email:         "alice@example.com",
+		Notifications: false,
+	})
+
+	must.Eq(t, 0, len(sent))
 }

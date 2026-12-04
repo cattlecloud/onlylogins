@@ -196,6 +196,8 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store:       a.store,
 		html:        ui.Load("login.html"),
 		metrics:     a.metrics,
+		emails:      a.emails,
+		composer:    a.composer,
 		limiter:     a.limiter,
 	})
 
