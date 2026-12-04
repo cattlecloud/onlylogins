@@ -4,6 +4,8 @@
 package agent
 
 import (
+	"fmt"
+	"net/smtp"
 	"time"
 
 	"cattlecloud.net/go/memc"
@@ -19,6 +21,7 @@ import (
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/crons"
 	"cattlecloud.net/onlylogins/pkg/crons/dispatch"
+	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
@@ -26,6 +29,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/ignore"
+	"oss.indeed.com/go/libemail"
 )
 
 // loginRateLimit and loginRateWindow configure the fixed-window rate limit
@@ -80,7 +84,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 	// create sessions cache with volatile + memcached backends
 	scache := sessions.NewCache(
 		cookies,
-		sessions.New(mcache), // our own shim between memcache and oauth
+		sessions.New(mcache),
 	)
 
 	// administration council
@@ -92,6 +96,10 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 
 	// stripe payments client
 	stripec := payments.New(l.config.Stripe)
+
+	// email smtp outbound server
+	equeue := l.emails(mets)
+	equeue.Start(parent)
 
 	// create rate limit mechanism
 	limits := ratelimit.New(loginRateLimit, loginRateWindow)
@@ -108,6 +116,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 		Mint:        mint,
 		Cypher:      cypher,
 		Payments:    stripec,
+		Emails:      equeue,
 		Limiter:     limits,
 	})
 	go webapp.Start(parent)
@@ -156,6 +165,26 @@ func (l *OnlyLogins) cache(mets *metrics.Set) memcache.Client {
 
 	// use our shim with metrics, etc.
 	return memcache.New(mc, mets)
+}
+
+func (l *OnlyLogins) emails(mets *metrics.Set) *emails.Queue {
+	if l.config.SMTP == nil {
+		l.log.W.Fmt("smtp is disabled; no emails will be sent")
+		return emails.New(mets, emails.Null())
+	}
+
+	sender := libemail.NewSMTPSender(libemail.SMTPSenderOptions{
+		Address:      fmt.Sprintf("%s:%d", l.config.SMTP.Outbound, l.config.SMTP.Port),
+		SendMailFunc: smtp.SendMail,
+		Auth: smtp.PlainAuth(
+			"", // identity left unset
+			l.config.SMTP.Username,
+			l.config.SMTP.Password,
+			l.config.SMTP.Outbound,
+		),
+	})
+
+	return emails.New(mets, sender)
 }
 
 func (l *OnlyLogins) crons(parent scope.C, store database.Store, client payments.Client) {

@@ -11,6 +11,7 @@ import (
 	"cattlecloud.net/onlylogins/agent/web"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/crons"
+	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
@@ -38,6 +39,7 @@ type Config struct {
 	HTTP     *web.Config      `toml:"http"`
 	Database *database.Config `toml:"database"`
 	Cache    *memcache.Config `toml:"memcache"`
+	SMTP     *emails.Config   `toml:"smtp"`
 	Cypher   *encrypt.Config  `toml:"vault"`
 	Crons    *crons.Configs   `toml:"crons"`
 	Stripe   *payments.Config `toml:"stripe"`
@@ -57,6 +59,9 @@ func (c *Config) Validate() error {
 		return err
 	}
 	if err := c.HTTP.Validate(); err != nil {
+		return err
+	}
+	if err := c.SMTP.Validate(); err != nil {
 		return err
 	}
 	if err := c.Cache.Validate(); err != nil {
