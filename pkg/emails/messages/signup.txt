@@ -1,0 +1,12 @@
+Welcome to OnlyLogins!
+
+Your account is ready. Log in at {{.BaseURL}}/login to start storing your
+passwords, login credentials, API tokens, and two-factor backup codes.
+
+Remember your passphrase. Your data is encrypted with it, and there is no
+recovery if you forget it.
+
+About OnlyLogins: {{.BaseURL}}/about
+Choosing a strong passphrase: {{.BaseURL}}/help#passphrases
+
+You received this message because you created an OnlyLogins account.

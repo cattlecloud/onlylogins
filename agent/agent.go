@@ -22,6 +22,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/crons"
 	"cattlecloud.net/onlylogins/pkg/crons/dispatch"
 	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
@@ -98,7 +99,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 	stripec := payments.New(l.config.Stripe)
 
 	// email smtp outbound server
-	equeue := l.emails(mets)
+	equeue, composer := l.emails(mets)
 	equeue.Start(parent)
 
 	// create rate limit mechanism
@@ -117,6 +118,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 		Cypher:      cypher,
 		Payments:    stripec,
 		Emails:      equeue,
+		Composer:    composer,
 		Limiter:     limits,
 	})
 	go webapp.Start(parent)
@@ -167,10 +169,10 @@ func (l *OnlyLogins) cache(mets *metrics.Set) memcache.Client {
 	return memcache.New(mc, mets)
 }
 
-func (l *OnlyLogins) emails(mets *metrics.Set) *emails.Queue {
+func (l *OnlyLogins) emails(mets *metrics.Set) (*emails.Queue, *messages.Composer) {
 	if l.config.SMTP == nil {
 		l.log.W.Fmt("smtp is disabled; no emails will be sent")
-		return emails.New(mets, emails.Null())
+		return emails.New(mets, emails.Null()), new(messages.Composer)
 	}
 
 	sender := libemail.NewSMTPSender(libemail.SMTPSenderOptions{
@@ -184,7 +186,13 @@ func (l *OnlyLogins) emails(mets *metrics.Set) *emails.Queue {
 		),
 	})
 
-	return emails.New(mets, sender)
+	composer := &messages.Composer{
+		From:    l.config.SMTP.From,
+		ReplyTo: l.config.SMTP.ReplyTo,
+		BaseURL: l.config.HTTP.Advertise,
+	}
+
+	return emails.New(mets, sender), composer
 }
 
 func (l *OnlyLogins) crons(parent scope.C, store database.Store, client payments.Client) {
