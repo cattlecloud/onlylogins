@@ -17,6 +17,7 @@ import (
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
@@ -42,6 +43,7 @@ type Application struct {
 	cypher      encrypt.Cypher
 	payments    payments.Client
 	emails      *emails.Queue
+	composer    *messages.Composer
 	limiter     *ratelimit.Limiter
 }
 
@@ -431,6 +433,7 @@ type Objects struct {
 	Cypher      encrypt.Cypher
 	Payments    payments.Client
 	Emails      *emails.Queue
+	Composer    *messages.Composer
 	Limiter     *ratelimit.Limiter
 }
 
@@ -449,6 +452,7 @@ func New(config *Config, objects *Objects) *Application {
 		cypher:      objects.Cypher,
 		payments:    objects.Payments,
 		emails:      objects.Emails,
+		composer:    objects.Composer,
 		limiter:     objects.Limiter,
 	}
 
