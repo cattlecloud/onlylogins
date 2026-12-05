@@ -34,6 +34,9 @@ type (
 	// table notes
 	NotesAuto litesql.ID
 
+	// table devices
+	DevicesAuto litesql.ID
+
 	// table shares
 	SharesUnique UUID
 

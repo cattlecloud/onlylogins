@@ -60,3 +60,41 @@ func UserAgent(s string) string {
 
 	return strings.Join(parts, " ")
 }
+
+// DeviceFingerprint parses a raw user agent into a stable identity of the
+// origin device, along with a human readable description.
+//
+// The canonical identity intentionally excludes browser and operation system
+// versions so that software updates do not appear as new devices. Version
+// information is kept in the human readable description.
+func DeviceFingerprint(s string) (string, string) {
+	if s == "" {
+		return "unknown", "unknown"
+	}
+
+	ua := useragent.Parse(s)
+
+	name := strings.ToLower(strings.TrimSpace(ua.Name))
+	if name == "" {
+		name = "unknown"
+	}
+
+	os := strings.ToLower(strings.TrimSpace(ua.OS))
+	if os == "" {
+		os = "unknown"
+	}
+
+	class := "unknown"
+	switch {
+	case ua.Bot:
+		class = "bot"
+	case ua.Tablet:
+		class = "tablet"
+	case ua.Mobile:
+		class = "phone"
+	case ua.Desktop:
+		class = "desktop"
+	}
+
+	return UserAgent(s), name + "|" + os + "|" + class
+}
