@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Cattle Cloud LLC
 // SPDX-License-Identifier: AGPL-3.0
 
-// Package device produces the hashes and cookie values used to recognize
+// Package fingerprint produces the hashes and cookie values used to recognize
 // client devices across logins.
-package device
+package fingerprint
 
 import (
 	"crypto/rand"
@@ -33,7 +33,7 @@ func NewCookie() string {
 	raw := make([]byte, CookieLength)
 	if _, err := io.ReadFull(rand.Reader, raw); err != nil {
 		// if crypto/rand is not working we may as well stop the process
-		panic("device: unable to read from crypto/rand")
+		panic("fingerprint: unable to read from crypto/rand")
 	}
 	return base64.StdEncoding.EncodeToString(raw)
 }

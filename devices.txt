@@ -94,7 +94,7 @@ with `newdevice.html` / `newdevice.txt` templates. Recipient email fetched via
 | `database/store.go` | add `Devices() Devices` to the Store interface |
 | `pkg/sessions/cookies/cookies.go` | add `Device` constant |
 | `pkg/format/useragent.go` | add `DeviceFingerprint(s) (description, canonical string)` |
-| `pkg/device/device.go` (new) | `Hash(string) []byte`, `NewCookie() string` |
+| `pkg/fingerprint/fingerprint.go` (new) | `Hash(string) []byte`, `NewCookie() string` |
 | `pkg/emails/messages/newdevice.go` (+ .html/.txt) | new message |
 | `agent/web/http_login.go` | device check on login; device seed on signup |
 

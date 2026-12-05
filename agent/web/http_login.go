@@ -20,10 +20,10 @@ import (
 	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
-	"cattlecloud.net/onlylogins/pkg/device"
 	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
+	"cattlecloud.net/onlylogins/pkg/fingerprint"
 	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
@@ -32,9 +32,8 @@ import (
 	"github.com/shoenig/go-conceal"
 )
 
-// deviceLifetime is how long the device cookie lives. It is refreshed on each
-// recognized login, so it effectively persists as long as the user returns.
-const deviceLifetime = 365 * 24 * 60 * 60 // ~1 year, in seconds
+// fingerprintTTL expires the browser cookie for detecting new devices
+const fingerprintTTL = 365 * 24 * 60 * 60 // 1 year(ish)
 
 type loginHTTP struct {
 	log         *ulog.Log
@@ -216,8 +215,8 @@ func (h *loginHTTP) signup(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 	// set the session cookie
 	http.SetCookie(w, h.session.Create(userID, sessions.IdleTimeout))
 
-	// record the signup device so the first login is not treated as new
-	h.deviceSeed(ctx, w, r, userID)
+	// set the fingerprint cookie
+	h.fingerprint(ctx, w, r, userID)
 
 	// send a signup welcome email
 	h.email(request)
@@ -254,39 +253,39 @@ func (h *loginHTTP) cookie(key *conceal.Bytes) *http.Cookie {
 // the user is sent a notification. All failures are best-effort.
 func (h *loginHTTP) device(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity, request *users.LoginRequest) {
 	description, canonical := format.DeviceFingerprint(request.UserAgent)
-	fingerprint := device.Hash(canonical)
+	fp := fingerprint.Hash(canonical)
 
 	// known device: the browser still carries its cookie
 	if c, err := r.Cookie(cookies.Device); err == nil && c.Value != "" {
-		hash := device.Hash(c.Value)
+		hash := fingerprint.Hash(c.Value)
 		if found, err := h.store.Devices().ByCookie(ctx, id, hash); err == nil && found != nil {
-			_ = h.store.Devices().Touch(ctx, id, found.ID, hash, fingerprint, description)
+			_ = h.store.Devices().Touch(ctx, id, found.ID, hash, fp, description)
 			http.SetCookie(w, h.deviceCookie(c.Value))
 			return
 		}
 	}
 
 	// known device: cookies were cleared; recognize by coarse fingerprint
-	if found, err := h.store.Devices().ByFingerprint(ctx, id, fingerprint); err == nil && found != nil {
-		value := device.NewCookie()
-		_ = h.store.Devices().Touch(ctx, id, found.ID, device.Hash(value), fingerprint, description)
+	if found, err := h.store.Devices().ByFingerprint(ctx, id, fp); err == nil && found != nil {
+		value := fingerprint.NewCookie()
+		_ = h.store.Devices().Touch(ctx, id, found.ID, fingerprint.Hash(value), fp, description)
 		http.SetCookie(w, h.deviceCookie(value))
 		return
 	}
 
 	// new device: record it and notify the user
-	value := device.NewCookie()
-	_ = h.store.Devices().Insert(ctx, id, device.Hash(value), fingerprint, description)
+	value := fingerprint.NewCookie()
+	_ = h.store.Devices().Insert(ctx, id, fingerprint.Hash(value), fp, description)
 	http.SetCookie(w, h.deviceCookie(value))
 	h.newDeviceEmail(ctx, id, description)
 }
 
-// deviceSeed records the device used to sign up as a known device so the
+// fingerprint records the device used to sign up as a known device so the
 // user's first login does not trigger a "new device" notification.
-func (h *loginHTTP) deviceSeed(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity) {
+func (h *loginHTTP) fingerprint(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity) {
 	description, canonical := format.DeviceFingerprint(webtools.Origins(r).UserAgent.String)
-	value := device.NewCookie()
-	_ = h.store.Devices().Insert(ctx, id, device.Hash(value), device.Hash(canonical), description)
+	value := fingerprint.NewCookie()
+	_ = h.store.Devices().Insert(ctx, id, fingerprint.Hash(value), fingerprint.Hash(canonical), description)
 	http.SetCookie(w, h.deviceCookie(value))
 }
 
@@ -297,7 +296,7 @@ func (h *loginHTTP) deviceCookie(value string) *http.Cookie {
 		Value:    value,
 		Path:     "/",
 		HttpOnly: true,
-		MaxAge:   deviceLifetime,
+		MaxAge:   fingerprintTTL,
 		SameSite: http.SameSiteStrictMode,
 		Secure:   h.environment.NonLocal(),
 	}
