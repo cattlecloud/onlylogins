@@ -126,6 +126,10 @@ func (r *CreateDocumentRequest) Validate() error {
 		return errors.New("document must contain at least one letter or number")
 	}
 
+	if r.Slug != Slugify(r.Label) {
+		return errors.New("document slug must match label")
+	}
+
 	return nil
 }
 
@@ -836,6 +840,10 @@ func (r *RenameDocumentRequest) Validate() error {
 
 	if !ValidateSlug(r.NewSlug) {
 		return errors.New("document must contain at least one letter or number")
+	}
+
+	if r.NewSlug != Slugify(r.Label) {
+		return errors.New("document slug must match label")
 	}
 
 	return nil

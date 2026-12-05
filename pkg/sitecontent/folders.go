@@ -70,6 +70,10 @@ func (r *CreateFolderRequest) Validate() error {
 		return errors.New("label must contain at least one letter or number")
 	}
 
+	if r.Slug != Slugify(r.Label) {
+		return errors.New("folder slug must match label")
+	}
+
 	if r.Icon < 0 || r.Icon > 17 {
 		return errors.New("icon must be between 0 and 17")
 	}
@@ -99,6 +103,10 @@ func (r *RenameFolderRequest) Validate() error {
 
 	if !ValidateSlug(r.NewSlug) {
 		return errors.New("label must contain at least one letter or number")
+	}
+
+	if r.NewSlug != Slugify(r.Label) {
+		return errors.New("folder slug must match label")
 	}
 
 	return nil

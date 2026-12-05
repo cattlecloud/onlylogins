@@ -117,7 +117,7 @@ create table if not exists folders (
     -- foreign key into users; the user owning the folder
 
     label text check(length(label) > 0 and length(label) < 32) not null,
-    -- the display name of the folder; unique per user
+    -- the display name of the folder; uniqueness via slug
 
     slug text check(length(slug) > 0 and length(slug) < 32) not null,
     -- the url-safe name of the folder; unique per user
@@ -128,7 +128,6 @@ create table if not exists folders (
     protected integer not null check(protected in (0, 1)) default 0,
     -- enum; 1: permanent, 0: can be modified / deleted
 
-    unique(users_id, label),
     unique(users_id, slug),
     foreign key (users_id) references users(id) on delete cascade
 ) strict;
@@ -151,7 +150,7 @@ create table if not exists documents (
     -- foreign key into folders; the folder in which this document belongs
 
     label text check(length(label) > 0 and length(label) < 32) not null,
-    -- the display name of the document; unique per folder
+    -- the display name of the document; uniqueness via slug
 
     slug text check(length(slug) > 0 and length(slug) < 32) not null,
     -- the url-safe name of the document; unique per folder
@@ -162,7 +161,6 @@ create table if not exists documents (
     modification integer default (unixepoch('now')) not null,
     -- modification timestamp
 
-    unique(folders_id, label),
     unique(folders_id, slug),
     foreign key (folders_id) references folders(id) on delete cascade
 ) strict;
@@ -564,7 +562,7 @@ create table if not exists vault_documents (
     -- account (on delete set null)
 
     label text check(length(label) > 0 and length(label) < 32) not null,
-    -- the display name of the document; unique per vault
+    -- the display name of the document; uniqueness via slug
 
     slug text check(length(slug) > 0 and length(slug) < 32) not null,
     -- the url-safe name of the document; unique per vault
@@ -575,7 +573,6 @@ create table if not exists vault_documents (
     modification integer default (unixepoch('now')) not null,
     -- modification timestamp
 
-    unique(vaults_id, label),
     unique(vaults_id, slug),
     foreign key (vaults_id) references vaults(id) on delete cascade,
     foreign key (users_id) references users(id) on delete set null
