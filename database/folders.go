@@ -28,6 +28,7 @@ type Folders interface {
 	List(scope.C, users.Identity) ([]*sitecontent.Folder, error)
 	Get(scope.C, users.Identity, string) (*sitecontent.Folder, error)
 	Rename(scope.C, *sitecontent.RenameFolderRequest) error
+	ChangeIcon(scope.C, *sitecontent.ChangeFolderIconRequest) error
 	Delete(scope.C, *sitecontent.DeleteFolderRequest) error
 }
 
@@ -202,6 +203,36 @@ func (s *foldersql) Rename(ctx scope.C, request *sitecontent.RenameFolderRequest
 	); rerr != nil {
 		s.log.E.Fmt("unable to rename folder: %v", rerr)
 		return fmt.Errorf("unable to rename folder: %w", rerr)
+	}
+
+	return tx.Commit()
+}
+
+func (s *foldersql) ChangeIcon(ctx scope.C, request *sitecontent.ChangeFolderIconRequest) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to change folder icon: %w", xerr)
+	}
+	defer done()
+
+	// refuse to change the icon of system-protected rows (i.e. the default
+	// "miscellaneous" folder with protected=1); the where clause ensures we
+	// never touch them even if the caller tries
+	const statement = `
+	update folders
+	set icon = ?
+	where
+		users_id = ? and
+		slug = ? and
+		protected = 0`
+
+	if rerr := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
+		int(request.Icon),
+		request.User,
+		request.Slug,
+	); rerr != nil {
+		s.log.E.Fmt("unable to change folder icon: %v", rerr)
+		return fmt.Errorf("unable to change folder icon: %w", rerr)
 	}
 
 	return tx.Commit()

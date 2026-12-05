@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0
 
 // folder.js implements the "example chip" behaviour on the new-document form,
-// and toggles the per-document weblink and password dropdowns in the documents
-// list.
+// toggles the per-document weblink and password dropdowns in the documents
+// list, and manages the folder-icon picker popover in the page header.
 (function () {
   'use strict';
 
@@ -56,4 +56,39 @@
       menu.innerHTML = '';
     }
   }, true);
+
+  // close the folder-icon popover when the user clicks anywhere outside of it
+  document.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    if (target.closest('.folder-icon-picker')) {
+      return;
+    }
+
+    var open = document.querySelector('.folder-icon-picker[open]');
+    if (open) {
+      open.removeAttribute('open');
+    }
+  });
+
+  // close the folder-icon popover after a successful icon change; the header
+  // icon is only swapped out-of-band on success
+  document.addEventListener('htmx:oobAfterSwap', function (event) {
+    var target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    if (target.id !== 'folder-head-icon') {
+      return;
+    }
+
+    var open = document.querySelector('.folder-icon-picker[open]');
+    if (open) {
+      open.removeAttribute('open');
+    }
+  });
 })();

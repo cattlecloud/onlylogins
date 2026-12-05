@@ -7,7 +7,50 @@
   </nav>
 
   <header class="page-head">
-    <h1>{{.Section.Name}}</h1>
+    <div class="page-head-row">
+      {{if not .Section.Protected}}
+      <details class="folder-icon-picker">
+        <summary
+          class="folder-icon-btn"
+          aria-label="Change folder icon"
+          title="Change folder icon">
+          <img
+            id="folder-head-icon"
+            class="folder-head-icon"
+            src="/{{Icon .Section.Icon}}"
+            alt=""
+            aria-hidden="true">
+        </summary>
+        <form
+          class="folder-icon-popover"
+          hx-post="/internal/folder/icon/{{.Section.Slug}}"
+          hx-trigger="change">
+          <fieldset class="icon-picker">
+            <legend>Folder icon</legend>
+            {{range $k, $v := .Section.Icons}}
+            <label class="icon-option">
+              <input
+                type="radio"
+                name="icon"
+                value="{{$k}}"
+                {{if eq $k $.Section.Icon}}checked{{end}}>
+              <img src="/{{Icon $k}}" alt="" aria-hidden="true">
+              <span class="sr-only">{{$v}}</span>
+            </label>
+            {{end}}
+          </fieldset>
+          <span id="change-icon-error"></span>
+        </form>
+      </details>
+      {{else}}
+      <img
+        class="folder-head-icon"
+        src="/{{Icon .Section.Icon}}"
+        alt=""
+        aria-hidden="true">
+      {{end}}
+      <h1>{{.Section.Name}}</h1>
+    </div>
     <p>Documents in this folder.</p>
   </header>
 

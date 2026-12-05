@@ -27,6 +27,8 @@ import (
 type folderContent struct {
 	Name      string
 	Slug      string
+	Icon      sitecontent.Icon
+	Icons     map[sitecontent.Icon]string
 	Protected bool
 	Documents []*sitecontent.DocumentListing
 }
@@ -111,6 +113,8 @@ func (h *folderHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) er
 	middle := &folderContent{
 		Name:      folder.Label,
 		Slug:      folder.Slug,
+		Icon:      folder.Icon,
+		Icons:     sitecontent.FolderIcons,
 		Protected: folder.Protected,
 		Documents: documents,
 	}
