@@ -22,10 +22,12 @@ const (
 type Identity litesql.ID
 
 type Profile struct {
-	ID       Identity
-	Username string
-	Email    string
-	Standing Standing
+	ID            Identity
+	Username      string
+	Email         string
+	Standing      Standing
+	Notifications bool
+	Marketing     bool
 }
 
 func (up *Profile) Active() bool {
@@ -46,7 +48,7 @@ type CreateUserRequest struct {
 	Passphrase    *conceal.Text
 	Confirm       *conceal.Text
 	Notifications bool
-	Spam          bool
+	Marketing     bool
 }
 
 func (r *CreateUserRequest) Validate() error {

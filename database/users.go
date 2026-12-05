@@ -16,6 +16,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/shoenig/go-conceal"
+	"github.com/shoenig/lang"
 )
 
 // Sentinels related to user account management, surfaced to the login
@@ -88,18 +89,25 @@ func (s *usersql) Lookup(ctx scope.C, id users.Identity) (*users.Profile, error)
 		id,
 		username,
 		email,
-		standings_id
+		standings_id,
+		notifications,
+		marketing
 	from users
 	where id = ?`
 
 	f := func(scan litesql.ScanFunc) (*users.Profile, error) {
 		var profile users.Profile
+		var notifications, marketing int
 		err := scan(
 			&profile.ID,
 			&profile.Username,
 			&profile.Email,
 			&profile.Standing,
+			&notifications,
+			&marketing,
 		)
+		profile.Notifications = notifications == 1
+		profile.Marketing = marketing == 1
 		return &profile, err
 	}
 
@@ -233,12 +241,16 @@ func (s *usersql) Create(ctx scope.C, request *users.CreateUserRequest, verifier
 	const statement = `
 	insert into users (
 		username,
-		email
-	) values ( ?, ? )`
+		email,
+		notifications,
+		marketing
+	) values ( ?, ?, ?, ? )`
 
 	userID, uerr := s.ldb.ExecID(ctx, tx, statement,
 		request.Username,
 		request.Email,
+		lang.Maybe(request.Notifications, 1, 0),
+		lang.Maybe(request.Marketing, 1, 0),
 	)
 	if isUsernameTaken(uerr) {
 		return litesql.ExecFailure, fmt.Errorf("unable to create user: %w", ErrUsernameTaken)
@@ -404,18 +416,25 @@ func (s *usersql) List(ctx scope.C) ([]*users.Profile, error) {
 		id,
 		username,
 		email,
-		standings_id
+		standings_id,
+		notifications,
+		marketing
 	from users
 	order by id asc`
 
 	f := func(scan litesql.ScanFunc) (*users.Profile, error) {
 		var profile users.Profile
+		var notifications, marketing int
 		err := scan(
 			&profile.ID,
 			&profile.Username,
 			&profile.Email,
 			&profile.Standing,
+			&notifications,
+			&marketing,
 		)
+		profile.Notifications = notifications == 1
+		profile.Marketing = marketing == 1
 		return &profile, err
 	}
 

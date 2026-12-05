@@ -44,7 +44,7 @@ func insertUser(t *testing.T, ctx scope.C, store Store, username string) users.I
 		Salt:          salt,
 		Passphrase:    conceal.New("pass+" + username),
 		Notifications: true,
-		Spam:          true,
+		Marketing:     true,
 	}
 
 	key := encrypt.DeriveKey(request.Passphrase, request.Salt)

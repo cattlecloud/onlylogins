@@ -1,8 +1,7 @@
 -- Copyright (c) 2026 Cattle Cloud LLC
 -- SPDX-License-Identifier: AGPL-3.0
 --
--- init-db.sql; initialize the database, including migrations
--- APPEND ONLY ONCE IN PRODUCTION
+-- init-db.sql; initialize the database schema
 
 create table if not exists standings (
     id integer primary key,
@@ -47,6 +46,12 @@ create table if not exists users (
     email text check(length(email) >= 3 and length(email) < 128) not null,
     -- the email address (not unique)
 
+    notifications integer check(notifications in (0, 1)) not null default 1,
+    -- opt-out; whether to send security notifications
+
+    marketing integer check(marketing in (0, 1)) not null default 0,
+    -- opt-in; whether to send marketing communications
+
     plans_id integer not null default 1,
     -- the plan the user is subscribed to; default free
 
@@ -61,6 +66,8 @@ create table if not exists users (
 
     foreign key (standings_id) references standings(id)
 ) strict;
+
+create index if not exists idx_users_standings on users(standings_id);
 
 create table if not exists authorize (
     users_id integer primary key not null,
@@ -100,6 +107,7 @@ create table if not exists logins (
 ) strict;
 
 create index if not exists idx_logins_users_id on logins(users_id);
+create index if not exists idx_logins_creation on logins(creation);
 
 create table if not exists folders (
     id integer primary key autoincrement,
@@ -114,11 +122,11 @@ create table if not exists folders (
     slug text check(length(slug) > 0 and length(slug) < 32) not null,
     -- the url-safe name of the folder; unique per user
 
-    icon integer not null check(icon >= 0 and icon <= 17) not null,
+    icon integer not null check(icon >= 0 and icon <= 17),
     -- enum; the associated icon
 
     protected integer not null check(protected in (0, 1)) default 0,
-    -- enum; 1: permenant, 0: can be modified / deleted
+    -- enum; 1: permanent, 0: can be modified / deleted
 
     unique(users_id, label),
     unique(users_id, slug),
@@ -248,7 +256,7 @@ create table if not exists cron_states (
 ) strict;
 
 insert or ignore into cron_states (id, label) values
-    (1, 'disable'),
+    (1, 'disabled'),
     (2, 'running'),
     (3, 'stopped'),
     (4, 'pending');
@@ -400,8 +408,6 @@ create table if not exists stripe_events (
 
 create index if not exists idx_stripe_events_status on stripe_events(status, received);
 
--- before 2026-11-19
-
 -- audit log of email address changes. each row records a single email update,
 -- preserving the previous and new values for later review.
 create table if not exists emailupdates (
@@ -460,20 +466,6 @@ begin
     insert into passphraseupdates (users_id)
     values (new.users_id);
 end;
-
--- before 2026-12-01
---   add indexes for queries that filter on unindexed columns.
---   - logins.creation prunes expired login attempts
---   - users.standings_id lists users by standing
-create index if not exists idx_logins_creation on logins(creation);
-create index if not exists idx_users_standings on users(standings_id);
-
--- before 2026-12-01 (vaults)
---   add the vaults feature. a vault is a shared collection of documents whose
---   contents are encrypted with a single shared "vault key". each member keeps
---   the vault key wrapped with their own personal key (vault_members); pending
---   invitations temporarily hold it wrapped with the server cypher
---   (vault_invitations) until the invitee accepts on their next login.
 
 create table if not exists vault_roles (
     id integer primary key,
