@@ -1,34 +1,69 @@
 <!DOCTYPE html>
-<html>
-<body style="margin:0;padding:0;background:#f4f4f5;font-family:Helvetica,Arial,sans-serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;">
+<html lang="en">
+<body style="margin:0;padding:0;background:#f4eee1;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#4a4030;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4eee1;">
     <tr>
-      <td align="center" style="padding:24px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;">
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+
+          <!-- Brand -->
           <tr>
-            <td style="padding:32px;">
-              <h1 style="margin:0 0 16px;font-size:22px;color:#18181b;">Welcome to OnlyLogins</h1>
-              <p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#3f3f46;">
-                Your account is ready. Log in any time to start storing your passwords,
-                login credentials, API tokens, and two-factor backup codes.
-              </p>
-              <p style="margin:0 0 16px;font-size:15px;line-height:1.5;color:#3f3f46;">
-                <strong>Remember your passphrase.</strong> Your data is encrypted with it,
-                and there is no recovery if you forget it.
-              </p>
-              <p style="margin:24px 0;">
-                <a href="{{.BaseURL}}/login" style="display:inline-block;padding:12px 20px;background:#18181b;color:#ffffff;text-decoration:none;border-radius:6px;font-size:15px;">Log in</a>
-              </p>
-              <p style="margin:0;font-size:13px;color:#71717a;">
-                Learn more <a href="{{.BaseURL}}/about" style="color:#18181b;">about OnlyLogins</a>
-                and how to <a href="{{.BaseURL}}/help#passphrases" style="color:#18181b;">choose a strong passphrase</a>.
+            <td align="center" style="padding:0 0 24px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <svg width="24" height="24" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" style="display:block;" aria-hidden="true" focusable="false">
+                      <path d="M512 85.333333c-117.333333 0-213.333333 96-213.333333 213.333334v85.333333h85.333333v-85.333333c0-70.4 57.6-128 128-128s128 57.6 128 128v85.333333h85.333333v-85.333333c0-117.333333-96-213.333333-213.333333-213.333334z" fill="#1a140b" />
+                      <path d="M768 938.666667H256c-46.933333 0-85.333333-38.4-85.333333-85.333334V469.333333c0-46.933333 38.4-85.333333 85.333333-85.333333h512c46.933333 0 85.333333 38.4 85.333333 85.333333v384c0 46.933333-38.4 85.333333-85.333333 85.333334z" fill="#e09a3a" />
+                      <path d="M512 661.333333m-64 0a64 64 0 1 0 128 0 64 64 0 1 0-128 0Z" fill="#8f5a14" />
+                    </svg>
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#1a140b;"><span style="color:#d68a2c;">O</span>nlyLogins</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Card -->
+          <tr>
+            <td style="background:#ffffff;border:1px solid #e6dcc3;border-radius:10px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding:36px 40px;">
+                    <h1 style="margin:0 0 16px;font-size:22px;line-height:1.2;font-weight:700;color:#1a140b;">Welcome to OnlyLogins</h1>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#4a4030;">
+                      You're all set. Get started by logging into your account
+                      to securely manage your usernames and passwords.
+                    </p>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#4a4030;">
+                      <strong style="color:#1a140b;">Remember your passphrase.</strong>
+                      It encrypts your data, and there's no recovery if you forget it.
+                    </p>
+                    <p style="margin:24px 0;">
+                      <a href="{{.BaseURL}}/login" style="display:inline-block;padding:12px 20px;background:#e09a3a;color:#1a140b;text-decoration:none;border-radius:6px;font-size:15px;font-weight:600;">Log in</a>
+                    </p>
+                    <p style="margin:0;font-size:13px;line-height:1.5;color:#7a6b55;">
+                      Learn about <a href="{{.BaseURL}}/about" style="color:#a8691c;">OnlyLogins</a>
+                      or how to pick a strong <a href="{{.BaseURL}}/help#passphrases" style="color:#a8691c;">passphrase</a>.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:20px 0 0;">
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#7a6b55;">
+                You're getting this message because you created an OnlyLogins account.
               </p>
             </td>
           </tr>
+
         </table>
-        <p style="margin:16px 0 0;font-size:12px;color:#a1a1aa;">
-          You received this message because you created an OnlyLogins account.
-        </p>
       </td>
     </tr>
   </table>
