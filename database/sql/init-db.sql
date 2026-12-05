@@ -85,7 +85,7 @@ create table if not exists authorize (
 ) strict;
 
 create table if not exists logins (
-    id integer primary key autoincrement,
+    id integer primary key,
     -- auto
 
     users_id integer not null,
@@ -276,7 +276,7 @@ create table if not exists crons (
 ) strict;
 
 create table if not exists cron_runs (
-    id integer primary key autoincrement,
+    id integer primary key,
     -- auto
 
     crons_id integer not null,
@@ -409,7 +409,7 @@ create index if not exists idx_stripe_events_status on stripe_events(status, rec
 -- audit log of email address changes. each row records a single email update,
 -- preserving the previous and new values for later review.
 create table if not exists emailupdates (
-    id integer primary key autoincrement,
+    id integer primary key,
     -- auto
 
     users_id integer not null,
@@ -442,7 +442,7 @@ end;
 -- audit log of passphrase changes. each row records a single successful
 -- passphrase change; only the user and timestamp are retained.
 create table if not exists passphraseupdates (
-    id integer primary key autoincrement,
+    id integer primary key,
     -- auto
 
     users_id integer not null,
