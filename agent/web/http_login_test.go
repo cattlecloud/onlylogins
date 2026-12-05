@@ -109,7 +109,7 @@ func TestSignupFields(t *testing.T) {
 		must.Eq(t, testPassphrase, got.Passphrase.Unveil())
 		must.Eq(t, testPassphrase, got.Confirm.Unveil())
 		must.True(t, got.Notifications)
-		must.True(t, got.Spam)
+		must.True(t, got.Marketing)
 		must.Nil(t, got.Salt)
 	})
 
@@ -124,7 +124,7 @@ func TestSignupFields(t *testing.T) {
 		got := (&loginHTTP{}).signupFields(request)
 
 		must.False(t, got.Notifications)
-		must.False(t, got.Spam)
+		must.False(t, got.Marketing)
 		must.Eq(t, testPassphrase, got.Confirm.Unveil())
 	})
 
@@ -152,7 +152,7 @@ func TestSignupFields(t *testing.T) {
 		got := (&loginHTTP{}).signupFields(request)
 
 		must.True(t, got.Notifications)
-		must.True(t, got.Spam)
+		must.True(t, got.Marketing)
 	})
 
 	t.Run("extra fields ignored", func(t *testing.T) {

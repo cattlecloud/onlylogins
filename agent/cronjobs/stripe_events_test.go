@@ -225,7 +225,7 @@ func insertStripeUser(t *testing.T, ctx scope.C, store database.Store, username 
 		Salt:          salt,
 		Passphrase:    conceal.New("pass+" + username),
 		Notifications: true,
-		Spam:          true,
+		Marketing:     true,
 	}
 
 	key := encrypt.DeriveKey(request.Passphrase, request.Salt)

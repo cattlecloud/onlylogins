@@ -117,7 +117,7 @@ func (*loginHTTP) signupFields(r *http.Request) *users.CreateUserRequest {
 		Passphrase:    passphrase,
 		Confirm:       confirm,
 		Notifications: notifications,
-		Spam:          spam,
+		Marketing:     spam,
 	}
 }
 

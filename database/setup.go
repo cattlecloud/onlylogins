@@ -27,7 +27,7 @@ func (s *store) Init(ctx scope.C) error {
 	}
 	defer txclose()
 
-	// first initialize the database schema; including migrations
+	// first initialize the database schema
 	if err := s.ldb.Exec(ctx, tx, litesql.ExpectAnything, initSQL); err != nil {
 		return err
 	}

@@ -12,7 +12,7 @@ import (
 type State string
 
 const (
-	StateDisable State = "disable"
+	StateDisable State = "disabled"
 	StateRunning State = "running"
 	StateStopped State = "stopped"
 	StatePending State = "pending"
