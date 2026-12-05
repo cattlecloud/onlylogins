@@ -470,3 +470,85 @@ func TestFolders_List_Slug(t *testing.T) {
 	must.NotNil(t, found)
 	must.Eq(t, "work", found.Slug)
 }
+
+func TestFolders_ChangeIcon(t *testing.T) {
+	t.Parallel()
+
+	t.Run("happy path", func(t *testing.T) {
+		db, ctx := openTestDB(t)
+		f := db.Folders()
+
+		must.NoError(t, f.Create(ctx, &sitecontent.CreateFolderRequest{
+			User:  nobody,
+			Label: "work",
+			Slug:  "work",
+			Icon:  sitecontent.Icon(0),
+		}))
+
+		must.NoError(t, f.ChangeIcon(ctx, &sitecontent.ChangeFolderIconRequest{
+			User: nobody,
+			Slug: "work",
+			Icon: sitecontent.Icon(12),
+		}))
+
+		folder, gerr := f.Get(ctx, nobody, "work")
+		must.NoError(t, gerr)
+		must.Eq(t, sitecontent.Icon(12), folder.Icon)
+	})
+
+	t.Run("unknown folder", func(t *testing.T) {
+		db, ctx := openTestDB(t)
+		f := db.Folders()
+
+		err := f.ChangeIcon(ctx, &sitecontent.ChangeFolderIconRequest{
+			User: nobody,
+			Slug: "no-such-folder",
+			Icon: sitecontent.Icon(0),
+		})
+		must.Error(t, err)
+	})
+
+	t.Run("wrong user", func(t *testing.T) {
+		db, ctx := openTestDB(t)
+		f := db.Folders()
+
+		must.NoError(t, f.Create(ctx, &sitecontent.CreateFolderRequest{
+			User:  nobody,
+			Label: "work",
+			Slug:  "work",
+			Icon:  sitecontent.Icon(0),
+		}))
+		bob := insertUser(t, ctx, db, "bob")
+		_ = bob
+
+		err := f.ChangeIcon(ctx, &sitecontent.ChangeFolderIconRequest{
+			User: bob,
+			Slug: "work",
+			Icon: sitecontent.Icon(3),
+		})
+		must.Error(t, err)
+
+		// "work" still has its original icon under nobody
+		folder, gerr := f.Get(ctx, nobody, "work")
+		must.NoError(t, gerr)
+		must.Eq(t, sitecontent.Icon(0), folder.Icon)
+	})
+
+	t.Run("protected folder", func(t *testing.T) {
+		db, ctx := openTestDB(t)
+		f := db.Folders()
+
+		// the default "miscellaneous" folder (icon = 7, protected = 1) cannot
+		// have its icon changed
+		err := f.ChangeIcon(ctx, &sitecontent.ChangeFolderIconRequest{
+			User: nobody,
+			Slug: "miscellaneous",
+			Icon: sitecontent.Icon(0),
+		})
+		must.Error(t, err)
+
+		folder, gerr := f.Get(ctx, nobody, "miscellaneous")
+		must.NoError(t, gerr)
+		must.Eq(t, sitecontent.Icon(7), folder.Icon)
+	})
+}

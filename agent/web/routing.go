@@ -146,6 +146,11 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store: a.store,
 	})
 
+	a.handleComponent(router, &changeFolderIconHTMX{
+		log:   ulog.New("htmx/folder/icon"),
+		store: a.store,
+	})
+
 	a.handleComponent(router, &renameDocumentHTMX{
 		log:   ulog.New("htmx/document/rename"),
 		store: a.store,

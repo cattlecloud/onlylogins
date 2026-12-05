@@ -254,3 +254,67 @@ func TestRenameFolderRequest_Validate(t *testing.T) {
 		must.NoError(t, err)
 	})
 }
+
+func TestChangeFolderIconRequest_Validate(t *testing.T) {
+	t.Parallel()
+
+	t.Run("no user", func(t *testing.T) {
+		r := &ChangeFolderIconRequest{
+			User: 0,
+			Slug: "work",
+			Icon: Icon(0),
+		}
+		err := r.Validate()
+		must.ErrorContains(t, err, "user must be set")
+	})
+
+	t.Run("bad slug", func(t *testing.T) {
+		r := &ChangeFolderIconRequest{
+			User: users.Identity(1),
+			Slug: "Work",
+			Icon: Icon(0),
+		}
+		err := r.Validate()
+		must.ErrorContains(t, err, "folder slug must contain only lowercase alphanumeric characters")
+	})
+
+	t.Run("icon too low", func(t *testing.T) {
+		r := &ChangeFolderIconRequest{
+			User: users.Identity(1),
+			Slug: "work",
+			Icon: Icon(-1),
+		}
+		err := r.Validate()
+		must.ErrorContains(t, err, "icon must be between 0 and 17")
+	})
+
+	t.Run("icon too high", func(t *testing.T) {
+		r := &ChangeFolderIconRequest{
+			User: users.Identity(1),
+			Slug: "work",
+			Icon: Icon(18),
+		}
+		err := r.Validate()
+		must.ErrorContains(t, err, "icon must be between 0 and 17")
+	})
+
+	t.Run("ok", func(t *testing.T) {
+		r := &ChangeFolderIconRequest{
+			User: users.Identity(1),
+			Slug: "work",
+			Icon: Icon(12),
+		}
+		err := r.Validate()
+		must.NoError(t, err)
+	})
+
+	t.Run("ok boundary icon high", func(t *testing.T) {
+		r := &ChangeFolderIconRequest{
+			User: users.Identity(1),
+			Slug: "work",
+			Icon: Icon(17),
+		}
+		err := r.Validate()
+		must.NoError(t, err)
+	})
+}

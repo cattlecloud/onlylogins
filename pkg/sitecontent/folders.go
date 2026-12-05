@@ -128,3 +128,25 @@ func (r *DeleteFolderRequest) Validate() error {
 
 	return nil
 }
+
+type ChangeFolderIconRequest struct {
+	User users.Identity
+	Slug string
+	Icon Icon
+}
+
+func (r *ChangeFolderIconRequest) Validate() error {
+	if r.User <= 0 {
+		return errors.New("user must be set")
+	}
+
+	if !ValidateSlug(r.Slug) {
+		return errors.New("folder slug must contain only lowercase alphanumeric characters")
+	}
+
+	if r.Icon < 0 || r.Icon > 17 {
+		return errors.New("icon must be between 0 and 17")
+	}
+
+	return nil
+}
