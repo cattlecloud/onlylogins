@@ -11,4 +11,8 @@ const (
 	// Encryption is the name of the HTTP cooke responsible for the
 	// user's secret encryption key.
 	Encryption = "onlylogins-encryption"
+
+	// Fingerprint is the name of the HTTP cookie responsible for identifying
+	// know devices so we can detect unusual activity.
+	Fingerprint = "onlylogins-fingerprint"
 )

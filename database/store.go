@@ -19,6 +19,7 @@ type Store interface {
 	Users() Users
 	Admin() Admin
 	Audit() Audits
+	Devices() Devices
 	Crons() Crons
 	Maint() Maint
 	Snaps() Snaps

@@ -1,0 +1,15 @@
+New device sign-in on OnlyLogins.
+
+We noticed a sign-in to your OnlyLogins account from a device we haven't seen
+before.
+
+Device: {{.Description}}
+Time: {{.When}}
+
+If this was you, no action is needed. If you don't recognize this sign-in, log
+in and change your passphrase right away.
+
+{{.BaseURL}}/login
+
+You're getting this message because a new device signed in to your OnlyLogins
+account.

@@ -19,10 +19,12 @@ import (
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
 	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/emails/messages"
+	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/gorilla/mux"
+	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/test/must"
 	"oss.indeed.com/go/libemail"
 )
@@ -371,6 +373,89 @@ func TestLoginHTTP_email_NotificationsDisabled(t *testing.T) {
 		Email:         "alice@example.com",
 		Notifications: false,
 	})
+
+	must.Eq(t, 0, len(sent))
+}
+
+// newDeviceTestUser inserts a user with the given security-notification
+// preference and returns its identity.
+func newDeviceTestUser(t *testing.T, store database.Store, notifications bool) users.Identity {
+	t.Helper()
+
+	ctx, cancel := scope.TTL(testwait)
+	defer cancel()
+
+	salt := encrypt.Salt()
+	passphrase := conceal.New("pass+alice long enough")
+	key := encrypt.DeriveKey(passphrase, salt)
+	verifier := encrypt.MakeVerifier(key)
+
+	id, err := store.Users().Create(ctx, &users.CreateUserRequest{
+		Email:         "alice@example.com",
+		Username:      "alice",
+		Passphrase:    passphrase,
+		Salt:          salt,
+		Notifications: notifications,
+	}, verifier)
+	must.NoError(t, err)
+	must.Positive(t, id)
+	return id
+}
+
+func TestLoginHTTP_newDeviceEmail_NotificationsEnabled(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	id := newDeviceTestUser(t, store, true)
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	ctx, cancel := scope.WithCancel(t.Context())
+	defer cancel()
+	q.Start(ctx)
+
+	h := &loginHTTP{
+		store:  store,
+		emails: q,
+		composer: &messages.Composer{
+			From:    "no-reply@onlylogins.net",
+			BaseURL: "https://onlylogins.net",
+		},
+	}
+
+	h.notifyAboutDevice(ctx, id, "Chrome 131 on macOS (desktop)")
+
+	select {
+	case m := <-sent:
+		must.Eq(t, []string{"alice@example.com"}, m.Recipients())
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the new-device email")
+	}
+}
+
+func TestLoginHTTP_newDeviceEmail_NotificationsDisabled(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	id := newDeviceTestUser(t, store, false)
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	ctx, cancel := scope.WithCancel(t.Context())
+	defer cancel()
+
+	h := &loginHTTP{
+		store:  store,
+		emails: q,
+		composer: &messages.Composer{
+			From:    "no-reply@onlylogins.net",
+			BaseURL: "https://onlylogins.net",
+		},
+	}
+
+	h.notifyAboutDevice(ctx, id, "Chrome 131 on macOS (desktop)")
 
 	must.Eq(t, 0, len(sent))
 }
