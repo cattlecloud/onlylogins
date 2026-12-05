@@ -20,14 +20,21 @@ import (
 	"cattlecloud.net/go/webtools/ratelimit"
 	"cattlecloud.net/go/webtools/runtime"
 	"cattlecloud.net/onlylogins/database"
+	"cattlecloud.net/onlylogins/pkg/device"
 	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
+	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/sessions"
+	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/go-conceal"
 )
+
+// deviceLifetime is how long the device cookie lives. It is refreshed on each
+// recognized login, so it effectively persists as long as the user returns.
+const deviceLifetime = 365 * 24 * 60 * 60 // ~1 year, in seconds
 
 type loginHTTP struct {
 	log         *ulog.Log
@@ -173,6 +180,9 @@ func (h *loginHTTP) login(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	// set the session cookie
 	http.SetCookie(w, h.session.Create(id, sessions.IdleTimeout))
 
+	// track the client device and notify on a never-before-seen one
+	h.device(ctx, w, r, id, request)
+
 	// send user to the homepage
 	return htmx.SetRedirect(w, "/")
 }
@@ -206,6 +216,9 @@ func (h *loginHTTP) signup(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 	// set the session cookie
 	http.SetCookie(w, h.session.Create(userID, sessions.IdleTimeout))
 
+	// record the signup device so the first login is not treated as new
+	h.deviceSeed(ctx, w, r, userID)
+
 	// send a signup welcome email
 	h.email(request)
 
@@ -234,6 +247,70 @@ func (h *loginHTTP) cookie(key *conceal.Bytes) *http.Cookie {
 		SameSite: http.SameSiteStrictMode,
 		Secure:   h.environment.NonLocal(),
 	}
+}
+
+// device tracks the client as a known device after a successful login. When
+// the device is new (no matching cookie or fingerprint), it is recorded and
+// the user is sent a notification. All failures are best-effort.
+func (h *loginHTTP) device(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity, request *users.LoginRequest) {
+	description, canonical := format.DeviceFingerprint(request.UserAgent)
+	fingerprint := device.Hash(canonical)
+
+	// known device: the browser still carries its cookie
+	if c, err := r.Cookie(cookies.Device); err == nil && c.Value != "" {
+		hash := device.Hash(c.Value)
+		if found, err := h.store.Devices().ByCookie(ctx, id, hash); err == nil && found != nil {
+			_ = h.store.Devices().Touch(ctx, id, found.ID, hash, fingerprint, description)
+			http.SetCookie(w, h.deviceCookie(c.Value))
+			return
+		}
+	}
+
+	// known device: cookies were cleared; recognize by coarse fingerprint
+	if found, err := h.store.Devices().ByFingerprint(ctx, id, fingerprint); err == nil && found != nil {
+		value := device.NewCookie()
+		_ = h.store.Devices().Touch(ctx, id, found.ID, device.Hash(value), fingerprint, description)
+		http.SetCookie(w, h.deviceCookie(value))
+		return
+	}
+
+	// new device: record it and notify the user
+	value := device.NewCookie()
+	_ = h.store.Devices().Insert(ctx, id, device.Hash(value), fingerprint, description)
+	http.SetCookie(w, h.deviceCookie(value))
+	h.newDeviceEmail(ctx, id, description)
+}
+
+// deviceSeed records the device used to sign up as a known device so the
+// user's first login does not trigger a "new device" notification.
+func (h *loginHTTP) deviceSeed(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity) {
+	description, canonical := format.DeviceFingerprint(webtools.Origins(r).UserAgent.String)
+	value := device.NewCookie()
+	_ = h.store.Devices().Insert(ctx, id, device.Hash(value), device.Hash(canonical), description)
+	http.SetCookie(w, h.deviceCookie(value))
+}
+
+// deviceCookie builds the long-lived device cookie for the given value.
+func (h *loginHTTP) deviceCookie(value string) *http.Cookie {
+	return &http.Cookie{
+		Name:     cookies.Device,
+		Value:    value,
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   deviceLifetime,
+		SameSite: http.SameSiteStrictMode,
+		Secure:   h.environment.NonLocal(),
+	}
+}
+
+// newDeviceEmail submits a notification that a never-before-seen device just
+// signed in, using the user's email address on file.
+func (h *loginHTTP) newDeviceEmail(ctx scope.C, id users.Identity, description string) {
+	profile, err := h.store.Users().Lookup(ctx, id)
+	if err != nil || profile == nil || profile.Email == "" {
+		return
+	}
+	h.emails.Submit(h.composer.NewDevice(profile.Email, description, time.Now()))
 }
 
 func (h *loginHTTP) audit(request *users.LoginRequest, success bool) {

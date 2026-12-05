@@ -1,0 +1,107 @@
+# Device detection plan
+
+Notify users when they log in from a device we have never seen before.
+
+## Locked constraints
+
+- No users exist yet; no backfill/grace-period concerns.
+- No IP address stored, and no location used at all.
+- Fallback fingerprint is deliberately coarse.
+- Long-lived device cookie is fine.
+- Inform-only email (no "this wasn't me" action).
+- Schema changes are append-only (append `CREATE TABLE`/`CREATE INDEX` to
+  `database/sql/init-db.sql`; never `ALTER` or rewrite).
+
+## Final decisions on the open questions
+
+- Hashing: plain SHA-256 for both the cookie and the fingerprint (more
+  efficient than keyed HMAC; no new secret). The cookie is high-entropy so a
+  digest is sufficient, and the fingerprint's source material (the raw UA) is
+  already stored verbatim in `logins.ua`, so HMAC adds no real privacy here.
+- Device pruning: skipped for now.
+- Signup: suppress the new-device email by seeding the signup device as a
+  known device at account creation.
+
+## Two identifiers, in priority order
+
+1. Device cookie (primary, strong). A random 256-bit value we issue and store
+   hashed. Survives IP/UA changes and browser updates. The only signal that
+   distinguishes two *identical* browsers the user owns.
+2. Fingerprint (fallback, coarse). Used only when the cookie is absent
+   (new browser, cleared cookies, incognito). Derived from the parsed UA,
+   deliberately excluding versions so updates don't look like new devices.
+
+## Fingerprint derivation
+
+Parse the UA with the existing `mileusna/useragent` lib, reduce to a stable
+canonical string, and SHA-256 it:
+
+    <lowercased browser family>|<lowercased OS family>|<class>
+
+where `class` in { desktop, phone, tablet, bot, unknown }.
+
+Excluded from the fingerprint: browser version, OS version, device model.
+The *description* (separate field) keeps the versioned human form via the
+existing `format.UserAgent()` (e.g. "Chrome 131 on macOS (desktop)").
+
+## Schema (append-only)
+
+    create table if not exists devices (
+        id          integer primary key autoincrement,
+        users_id    integer not null,
+        cookie      blob check(length(cookie) == 32) not null,       -- sha256 of device cookie
+        fingerprint blob check(length(fingerprint) == 32) not null,  -- sha256 of coarse fingerprint
+        description text check(length(description) > 0 and length(description) < 256) not null,
+        first_seen  integer not null,
+        last_seen   integer not null,
+        foreign key (users_id) references users(id) on delete cascade
+    ) strict;
+
+    create unique index if not exists idx_devices_users_cookie on devices(users_id, cookie);
+    create unique index if not exists idx_devices_users_fingerprint on devices(users_id, fingerprint);
+
+The two unique indexes bound table size: repeated logins hit the same row and
+bump `last_seen`. Per-user rows settle at ~1-5.
+
+## Detection flow (successful login only)
+
+Given userID, cookieValue (maybe empty), fingerprint, description:
+
+| # | cookie present? | cookie matches? | fingerprint matches? | action |
+|---|---|---|---|---|
+| 1 | yes | yes | - | known: touch row (keep cookie), refresh cookie, no email |
+| 2 | yes/no | no | yes | known-by-fp (cleared cookies): touch row, issue new cookie, no email |
+| 3 | yes/no | no | no | new: insert row, set cookie, email |
+
+## Cookie
+
+Name: `onlylogins-device` (constant in `pkg/sessions/cookies/cookies.go`).
+Value: 32 random bytes, base64. HttpOnly, Secure (NonLocal), SameSite=Strict,
+Path=/, MaxAge = 1 year, refreshed on each recognized login.
+
+## Email
+
+New `Composer.NewDevice(to, description, when)` in `pkg/emails/messages`,
+with `newdevice.html` / `newdevice.txt` templates. Recipient email fetched via
+`h.store.Users().Lookup(ctx, id)`. Submitted via `h.emails.Submit(...)`.
+
+## Code touchpoints
+
+| file | change |
+|---|---|
+| `database/sql/init-db.sql` | append devices table + 2 unique indexes |
+| `database/devices.go` (new) | `Devices` interface + `devicessql` (ByCookie, ByFingerprint, Insert, Touch) |
+| `database/store.go` | add `Devices() Devices` to the Store interface |
+| `pkg/sessions/cookies/cookies.go` | add `Device` constant |
+| `pkg/format/useragent.go` | add `DeviceFingerprint(s) (description, canonical string)` |
+| `pkg/device/device.go` (new) | `Hash(string) []byte`, `NewCookie() string` |
+| `pkg/emails/messages/newdevice.go` (+ .html/.txt) | new message |
+| `agent/web/http_login.go` | device check on login; device seed on signup |
+
+## Tradeoff (accepted)
+
+Two of a user's own identical browsers (e.g. MacBook + iMac both Chrome)
+collapse to one fingerprint. The cookie separates them, so as long as each
+keeps its cookie they are tracked as distinct; the collision only matters when
+a cookie is missing, in which case the second identical browser is silently
+treated as the first (a false negative, never a false positive).

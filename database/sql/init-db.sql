@@ -670,3 +670,32 @@ create table if not exists vault_notes (
 
     foreign key (vdid) references vault_documents(id) on delete cascade
 ) strict;
+
+create table if not exists devices (
+    id integer primary key autoincrement,
+    -- auto
+
+    users_id integer not null,
+    -- foreign key into users; the user this device belongs to
+
+    cookie blob check(length(cookie) == 32) not null,
+    -- sha256 digest of the device cookie; proves the browser retains its
+    -- cookie across visits
+
+    fingerprint blob check(length(fingerprint) == 32) not null,
+    -- sha256 digest of the coarse normalized client fingerprint
+
+    description text check(length(description) > 0 and length(description) < 256) not null,
+    -- human-readable client description, e.g. "Chrome 131 on macOS (desktop)"
+
+    first_seen integer not null,
+    -- unix timestamp of the first successful login from this device
+
+    last_seen integer not null,
+    -- unix timestamp of the most recent successful login
+
+    foreign key (users_id) references users(id) on delete cascade
+) strict;
+
+create unique index if not exists idx_devices_users_cookie on devices(users_id, cookie);
+create unique index if not exists idx_devices_users_fingerprint on devices(users_id, fingerprint);
