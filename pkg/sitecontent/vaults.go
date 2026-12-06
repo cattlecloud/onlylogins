@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/onlylogins/database/records"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -641,6 +642,8 @@ func (r *CreateVaultWeblinkRequest) Validate() error {
 		r.URL = "https://" + r.URL
 	}
 
+	r.URL = webtools.Sanitize(r.URL)
+
 	return nil
 }
 
@@ -729,6 +732,8 @@ func (r *UpdateVaultWeblinkRequest) Validate() error {
 	if !strings.HasPrefix(r.URL, "http://") && !strings.HasPrefix(r.URL, "https://") {
 		r.URL = "https://" + r.URL
 	}
+
+	r.URL = webtools.Sanitize(r.URL)
 
 	return nil
 }
