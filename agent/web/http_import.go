@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"net/http"
 
+	"cattlecloud.net/go/forms"
 	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
 	"cattlecloud.net/go/webtools/middles"
@@ -144,14 +145,24 @@ func (h *importHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 		})
 	}
 
-	// refuse to import a backup belonging to a different account
-	if ee.Username != profile.Username {
+	// parse the remaining form fields; must run after FormFile above, which is
+	// what populates r.Form for multipart requests
+	var (
+		overwrite bool
+		different bool
+	)
+	forms.MustParse(r, forms.Schema{
+		"overwrite":         forms.BoolOr(&overwrite, false),
+		"different-account": forms.BoolOr(&different, false),
+	})
+
+	// inhibit importing from a different account unleess the user has
+	// explicitly chosen to do so (e.g. migration)
+	if !different && ee.Username != profile.Username {
 		return h.render(w, r, profile, &importContent{
 			Err: "this backup belongs to a different account",
 		})
 	}
-
-	overwrite := r.FormValue("overwrite") == "true"
 
 	// actually do the import
 	summary := h.doImports(ctx, session.Identity(), cypher, &ee, overwrite)
