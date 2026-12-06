@@ -91,7 +91,6 @@
 }
 
 /* Inline actions */
-.middle.profile .row > .value > button.show-history,
 .middle.profile .row.email > button.edit-email,
 .middle.profile .row.email button.inline-button {
   min-height: 2rem;
@@ -108,7 +107,6 @@
     background-color 140ms ease;
 }
 
-.middle.profile .row > .value > button.show-history:hover,
 .middle.profile .row.email > button.edit-email:hover,
 .middle.profile .row.email button.inline-button:hover {
   color: var(--primary);
@@ -225,6 +223,47 @@
   margin: 0;
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+/* Login history toggle */
+.middle.profile details.history-toggle > summary {
+  list-style: none;
+  cursor: pointer;
+  border-bottom: none;
+}
+
+.middle.profile details.history-toggle > summary::-webkit-details-marker {
+  display: none;
+}
+
+.middle.profile details.history-toggle .history-show-label,
+.middle.profile details.history-toggle .history-hide-label {
+  display: none;
+  min-height: 2rem;
+  padding: 0 0.65rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  align-items: center;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.middle.profile details.history-toggle:not([open]) .history-show-label,
+.middle.profile details.history-toggle[open] .history-hide-label {
+  display: inline-flex;
+}
+
+.middle.profile details.history-toggle > summary:hover .history-show-label,
+.middle.profile details.history-toggle > summary:hover .history-hide-label {
+  color: var(--primary);
+  background: var(--surface-raised);
+  border-color: var(--primary);
 }
 
 /* Login history */
