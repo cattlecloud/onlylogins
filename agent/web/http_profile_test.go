@@ -71,6 +71,7 @@ func TestProfile_ServeHTTP_GET_logged_in(t *testing.T) {
 
 	// the login history action and target panel are present
 	must.StrContains(t, w.Body.String(), `hx-get="/internal/profile/history"`)
+	must.StrContains(t, w.Body.String(), `hx-trigger="click once"`)
 	must.StrContains(t, w.Body.String(), `id="history-panel"`)
 }
 
