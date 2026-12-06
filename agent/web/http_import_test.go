@@ -64,6 +64,8 @@ func TestImport_ServeHTTP_LoggedIn(t *testing.T) {
 	must.StrContains(t, body, `<form method="post" action="/tools/import" enctype="multipart/form-data">`)
 	must.StrContains(t, body, `name="overwrite"`)
 	must.StrContains(t, body, `Overwrite conflicts`)
+	must.StrContains(t, body, `name="different-account"`)
+	must.StrContains(t, body, `This backup is from a different account`)
 	must.StrNotContains(t, body, "You must be logged in")
 }
 
@@ -371,6 +373,55 @@ func TestImport_Post_UsernameMismatch(t *testing.T) {
 	must.Eq(t, http.StatusOK, w.Code)
 	must.StrContains(t, w.Body.String(), "this backup belongs to a different account")
 	must.StrNotContains(t, w.Body.String(), "Import complete")
+}
+
+func TestImport_Post_DifferentAccount(t *testing.T) {
+	t.Parallel()
+
+	store, routes, scache, cypher := newImportHarness(t)
+
+	// a backup owned by a different account is imported only when the
+	// different-account toggle is set
+	payload, err := toml.Marshal(&sitecontent.ExportEverything{
+		Username: "someone-else",
+		Folders: []*sitecontent.ExportFolder{
+			{
+				Name: "work",
+				Documents: []*sitecontent.ExportDocument{
+					{
+						Name:     "github",
+						Weblinks: []string{"https://github.com"},
+					},
+				},
+			},
+		},
+	})
+	must.NoError(t, err)
+
+	sessionCookie := scache.Create(mocks.Nobody, 1*time.Minute)
+	request := multipartPost(t, "/tools/import", sessionCookie, cypher.Cookie(), string(payload), url.Values{
+		"different-account": {"true"},
+	})
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	must.Eq(t, http.StatusOK, w.Code)
+	body := w.Body.String()
+	must.StrContains(t, body, "Import complete")
+	must.StrContains(t, body, "1</strong> folders created")
+	must.StrContains(t, body, "1</strong> documents created")
+
+	ctx, cancel := scope.TTL(testwait)
+	defer cancel()
+
+	document, err := store.Documents().Get(ctx, &sitecontent.GetDocumentRequest{
+		User:     mocks.Nobody,
+		Folder:   "work",
+		Document: "github",
+	})
+	must.NoError(t, err)
+	must.SliceLen(t, 1, document.Weblinks)
+	must.Eq(t, "https://github.com", document.Weblinks[0].Unlock(cypher.Cypher()))
 }
 
 func TestImport_Post_Malformed(t *testing.T) {

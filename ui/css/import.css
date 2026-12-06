@@ -160,6 +160,26 @@
   font-size: 0.9rem;
 }
 
+/* revealed only when importing a backup from a different account */
+.middle.import > .action .migrate-warning {
+  display: none;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(224, 154, 58, 0.08);
+  border: 1px solid rgba(224, 154, 58, 0.35);
+  border-left: 3px solid var(--primary);
+}
+
+.middle.import > .action .migrate-warning p {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.middle.import form:has(input[name="different-account"]:checked) .migrate-warning {
+  display: block;
+}
+
 @media (max-width: 560px) {
   .middle.import > .action {
     padding: 1.25rem;

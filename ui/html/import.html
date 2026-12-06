@@ -63,14 +63,17 @@
   <section class="panel action">
     <h2>Choose backup file</h2>
     <p>
-      Select a
-      <a href="https://toml.io/en/">TOML</a> backup file previously downloaded
+      Select a <code>.toml</code> backup file previously downloaded
       from the <a href="/tools/export">export</a> tool.
     </p>
     <p>
       Importing never deletes anything in your account. Items that are missing
       are recreated, and you may optionally overwrite existing documents with
       the values from the backup.
+    </p>
+    <p>
+      If the backup was created from a different account, the import will be
+      blocked until checking the corresponding checkbox below.
     </p>
     <form method="post" action="/tools/import" enctype="multipart/form-data">
       <label class="file" for="file">Backup file</label>
@@ -79,6 +82,18 @@
         <input type="checkbox" name="overwrite" value="true">
         Overwrite conflicts
       </label>
+      <label class="checkbox">
+        <input type="checkbox" name="different-account" value="true">
+        This backup is from a different account
+      </label>
+      <div class="notice warning migrate-warning" role="status">
+        <strong>Different account.</strong>
+        <p>
+          The folders and documents in this backup from another account will be
+          merged into your account. Please be sure this is the action you wish
+          to perform.
+        </p>
+      </div>
       <button type="submit">Import backup</button>
     </form>
   </section>
