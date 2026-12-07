@@ -107,3 +107,33 @@ func TestPlans_Usage(t *testing.T) {
 		must.Zero(t, usage.Documents)
 	})
 }
+
+func TestPlans_SubscriberCounts(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	p := db.Plans()
+
+	// the sentinel _nobody user is on the free plan
+	counts, err := p.SubscriberCounts(ctx)
+	must.NoError(t, err)
+	must.Eq(t, 1, counts[records.PlansFree])
+	must.Eq(t, 0, counts[records.PlansPatreon])
+
+	// a new user also defaults to the free plan
+	insertUser(t, ctx, db, "alice")
+
+	counts, err = p.SubscriberCounts(ctx)
+	must.NoError(t, err)
+	must.Eq(t, 2, counts[records.PlansFree])
+	must.Eq(t, 0, counts[records.PlansPatreon])
+
+	// promoting a user to patreon moves them off the free plan
+	bob := insertUser(t, ctx, db, "bob")
+	upgradeUser(ctx, t, db.Stripe(), bob, records.PlansPatreon)
+
+	counts, err = p.SubscriberCounts(ctx)
+	must.NoError(t, err)
+	must.Eq(t, 2, counts[records.PlansFree])
+	must.Eq(t, 1, counts[records.PlansPatreon])
+}

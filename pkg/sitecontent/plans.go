@@ -26,6 +26,12 @@ func (p *Plan) PriceTag() string {
 	return s
 }
 
+// Price returns the plan price formatted as a plain dollar amount, e.g. "$1.99".
+func (p *Plan) Price() string {
+	dollars := float64(p.MonthlyPrice) / 100
+	return fmt.Sprintf("$%.2f", dollars)
+}
+
 type Usage struct {
 	User      users.Identity
 	Plan      Plan

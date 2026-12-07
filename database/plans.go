@@ -18,6 +18,7 @@ type Plans interface {
 	Get(scope.C, records.PlansEnum) (*sitecontent.Plan, error)
 	List(scope.C) ([]*sitecontent.Plan, error)
 	Usage(scope.C, users.Identity) (*sitecontent.Usage, error)
+	SubscriberCounts(scope.C) (map[records.PlansEnum]int, error)
 }
 
 type plansql struct {
@@ -115,4 +116,41 @@ func (s *plansql) Usage(ctx scope.C, user users.Identity) (*sitecontent.Usage, e
 	}
 
 	return litesql.QueryRow(ctx, tx, f, statement, user)
+}
+
+// SubscriberCounts returns the number of users subscribed to each plan, keyed
+// by plan id. Plans with zero subscribers are omitted.
+func (s *plansql) SubscriberCounts(ctx scope.C) (map[records.PlansEnum]int, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, fmt.Errorf("unable to count plan subscribers: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	select plans_id, count(id)
+	from users
+	group by plans_id`
+
+	type row struct {
+		plan  records.PlansEnum
+		count int
+	}
+
+	f := func(scan litesql.ScanFunc) (row, error) {
+		var r row
+		err := scan(&r.plan, &r.count)
+		return r, err
+	}
+
+	rows, qerr := litesql.QueryRows(ctx, tx, f, statement)
+	if qerr != nil {
+		return nil, fmt.Errorf("unable to count plan subscribers: %w", qerr)
+	}
+
+	counts := make(map[records.PlansEnum]int, len(rows))
+	for _, r := range rows {
+		counts[r.plan] = r.count
+	}
+	return counts, nil
 }
