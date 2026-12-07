@@ -19,6 +19,7 @@ type Plans interface {
 	List(scope.C) ([]*sitecontent.Plan, error)
 	Usage(scope.C, users.Identity) (*sitecontent.Usage, error)
 	SubscriberCounts(scope.C) (map[records.PlansEnum]int, error)
+	SetDocsLimit(scope.C, records.PlansEnum, int) error
 }
 
 type plansql struct {
@@ -153,4 +154,25 @@ func (s *plansql) SubscriberCounts(ctx scope.C) (map[records.PlansEnum]int, erro
 		counts[r.plan] = r.count
 	}
 	return counts, nil
+}
+
+// SetDocsLimit updates the document limit of the given plan.
+func (s *plansql) SetDocsLimit(ctx scope.C, plan records.PlansEnum, limit int) error {
+	tx, done, xerr := s.ldb.StartWrite(ctx)
+	if xerr != nil {
+		return fmt.Errorf("unable to update plan docs limit: %w", xerr)
+	}
+	defer done()
+
+	const statement = `
+	update plans set
+		docs_limit = ?
+	where
+		id = ?`
+
+	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement, limit, plan); err != nil {
+		return fmt.Errorf("unable to update plan docs limit: %w", err)
+	}
+
+	return tx.Commit()
 }

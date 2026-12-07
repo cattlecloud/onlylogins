@@ -1,0 +1,48 @@
+{{define "contains"}}
+<div class="modpage plan">
+<h4>plan - {{.Plan.Label}}</h4>
+
+<div class="help">
+  <p class="instructions">edit this plan</p>
+</div>
+
+{{if .Updated}}
+<div class="notice success">
+  <strong>plan updated</strong>
+</div>
+{{end}}
+
+<div class="content">
+  <form class="plan-form" hx-post="/moderate/plans/{{.Plan.ID}}" hx-swap="outerHTML">
+    <div class="plan-field">
+      <label for="label">label</label>
+      <span class="plan-readonly" id="label">{{.Plan.Label}}</span>
+    </div>
+
+    <div class="plan-field">
+      <label for="price">price</label>
+      <span class="plan-readonly" id="price">{{.Plan.Price}}</span>
+    </div>
+
+    <div class="plan-field">
+      <label for="docs_limit">docs limit</label>
+      <input
+        type="number"
+        id="docs_limit"
+        name="docs_limit"
+        value="{{.Plan.DocumentsLimit}}"
+        min="1"
+        max="100000"
+        required>
+    </div>
+
+    <div class="plan-actions">
+      <button type="submit">save</button>
+      <a href="/moderate/plans">back to plans</a>
+    </div>
+  </form>
+  <span id="error"></span>
+</div>
+
+</div>
+{{end}}

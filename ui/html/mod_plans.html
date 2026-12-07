@@ -34,7 +34,7 @@
     <tbody>
     {{range .Plans}}
       <tr>
-        <td>{{.Label}}</td>
+        <td><a href="/moderate/plans/{{.ID}}">{{.Label}}</a></td>
         <td>{{.Price}}</td>
         <td>{{.DocumentsLimit}}</td>
         <td>{{index $.Subscribers .ID}}</td>
