@@ -4,23 +4,37 @@
 package users
 
 import (
-	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/hashicorp/go-set/v3"
 )
 
-// AllowUsername returns whether s is an allowable username. A good username
-// must be in the form <letter>-<letters/numbers>.
+// AllowUsername returns whether s is an allowable username. A username must be
+// between 2 and 47 characters and contain only letters, decimal digits, marks,
+// and punctuation. Symbols (including emoji), whitespace, control characters,
+// and invisible format characters are not allowed.
 //
 // Certain admin-related words are specifically forbidden.
 func AllowUsername(s string) bool {
-	lower := strings.ToLower(s)
-	if forbiddenUsernames.Contains(lower) {
+	if forbiddenUsernames.Contains(strings.ToLower(s)) {
 		return false
 	}
 
-	return usernameRe.MatchString(s)
+	n := utf8.RuneCountInString(s)
+	if n < 2 || n >= 48 {
+		return false
+	}
+
+	for _, r := range s {
+		ok := unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) || unicode.IsPunct(r)
+		if !ok {
+			return false
+		}
+	}
+
+	return true
 }
 
 var forbiddenUsernames = set.From([]string{
@@ -30,5 +44,3 @@ var forbiddenUsernames = set.From([]string{
 	"webmaster", "webmasters",
 	"owner", "owners",
 })
-
-var usernameRe = regexp.MustCompile(`^[a-zA-Z]+[a-zA-Z0-9-_]+$`)

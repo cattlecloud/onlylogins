@@ -13,30 +13,48 @@ import (
 func TestAllowUsername(t *testing.T) {
 	t.Parallel()
 
-	t.Run("FooBar", func(t *testing.T) {
-		ok := AllowUsername("FooBar")
-		must.True(t, ok)
-	})
+	cases := []struct {
+		name string
+		in   string
+		ok   bool
+	}{
+		{"ascii letters", "alice", true},
+		{"unicode accent", "José", true},
+		{"decomposed accent", "Jose\u0301", true},
+		{"unicode cjk", "山田", true},
+		{"period", "alice.smith", true},
+		{"underscore and dash", "a_b-c", true},
+		{"digits", "alice2", true},
+		{"at sign", "alice@gmail", true},
+		{"two characters", "ab", true},
+		{"forty seven characters", strings.Repeat("a", 47), true},
 
-	t.Run("admin", func(t *testing.T) {
-		ok := AllowUsername("admin")
-		must.False(t, ok)
-	})
+		{"forbidden admin", "admin", false},
+		{"forbidden admin mixed case", "AdmIn", false},
+		{"forbidden mod", "mod", false},
+		{"forbidden owner", "owner", false},
 
-	t.Run("AdmIn", func(t *testing.T) {
-		ok := AllowUsername("AdmIn")
-		must.False(t, ok)
-	})
+		{"empty", "", false},
+		{"single character", "a", false},
+		{"forty eight characters", strings.Repeat("a", 48), false},
+		{"space", "alice smith", false},
+		{"tab", "alice\t", false},
+		{"newline", "alice\n", false},
+		{"zero width space", "ali\u200bce", false},
+		{"plus", "alice+1", false},
+		{"equals", "alice=1", false},
+		{"dollar", "alice$", false},
+		{"emoji", "🚀", false},
+		{"emoji mixed", "alice🚀", false},
+		{"emoji heart", "❤️", false},
+	}
 
-	t.Run("4abc", func(t *testing.T) {
-		ok := AllowUsername("4abc")
-		must.False(t, ok)
-	})
-
-	t.Run("abc4", func(t *testing.T) {
-		ok := AllowUsername("abc4")
-		must.True(t, ok)
-	})
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ok := AllowUsername(tc.in)
+			must.Eq(t, tc.ok, ok)
+		})
+	}
 }
 
 func TestValidateEmail(t *testing.T) {
