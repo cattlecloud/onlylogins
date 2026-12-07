@@ -4,6 +4,7 @@
 package web
 
 import (
+	"html/template"
 	"net/http"
 	"time"
 
@@ -259,6 +260,24 @@ func (a *Application) createRoutes(router *mux.Router) {
 		store:       a.store,
 		environment: a.environment,
 		html:        ui.Load("help.html"),
+	})
+
+	a.handleNormal(router, &guidesHTTP{
+		log:         ulog.New("http/guides"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("guides.html"),
+	})
+
+	a.handleNormal(router, &guideHTTP{
+		log:         ulog.New("http/guide"),
+		store:       a.store,
+		environment: a.environment,
+		guides: map[string]*template.Template{
+			"preparation": ui.Load("preparation.html"),
+			"setup":       ui.Load("setup.html"),
+			"operation":   ui.Load("operation.html"),
+		},
 	})
 
 	a.handleNormal(router, &shareHTTP{

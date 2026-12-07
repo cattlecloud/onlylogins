@@ -1,0 +1,540 @@
+{{define "middle"}}
+<div class="middle operation">
+  <h1>Operation</h1>
+
+  <section id="running">
+    <h2>Running the service</h2>
+    <p>
+      The OnlyLogins agent runs as a process typically supervised by systemd. It
+      serves the web application, manages the SQLite database, and runs several
+      periodic jobs on a schedule. Commands below assume the unit file from the
+      <a href="/guides/setup">setup guide</a>.
+    </p>
+
+    <h3>Starting and stopping</h3>
+    <p>
+      The unit is named <code>onlylogins</code>. Use
+      <code>systemctl</code> for all lifecycle operations so that the agent
+      receives <code>SIGTERM</code> and shuts down cleanly.
+    </p>
+    <pre>systemctl status onlylogins
+systemctl restart onlylogins
+systemctl stop onlylogins
+systemctl start onlylogins</pre>
+    <p>
+      The agent handles <code>SIGTERM</code> safely by
+      cancelling in-flight requests, causing them to stop, and then closes
+      the database cleanly. A <code>kill -s SIGKILL</code> or a power loss will
+      not allow for a clean shutdown, though the database should maintain its
+      integrity.
+    </p>
+
+    <h3>Following the logs</h3>
+    <p>
+      The agent logs to standard output, which systemd captures into the
+      journal.
+    </p>
+    <pre>journalctl -u onlylogins -f
+journalctl -u onlylogins --since "1 hour ago"
+journalctl -u onlylogins -p err</pre>
+    <p>
+      Log levels are <code>debug</code>, <code>info</code>,
+      <code>warn</code>, and <code>error</code>. Routine operation is quiet at
+      <code>info</code>; the scheduled jobs announce themselves when they run
+      and when they complete.
+    </p>
+    <p>
+      Visible <code>warn</code> and <code>error</code> messages should not be
+      ignored.
+    </p>
+
+    <h3>Applying configuration changes</h3>
+    <p>
+      The configuration file is read only at startup. Any changes will be
+      applied only when the agent is restarted.
+    </p>
+    <pre>systemctl restart onlylogins</pre>
+    <p>
+      The agent validates the configuration file before it opens the database,
+      so a bad edit fails the restart outright rather than leaving the service
+      in a broken configuration.
+    </p>
+
+    <h3>Resource limits</h3>
+    <p>
+      The systemd unit in the setup guide caps memory at 1 GiB and sets a CPU
+      quota. The <code>argon2id</code> key derivation used for passphrases is
+      deliberately expensive, so a burst of logins can consume a noticeable
+      amount of both memory and CPU. Watch the metrics and raise those limits
+      as necessary.
+    </p>
+  </section>
+
+  <section id="scheduled">
+    <h2>Scheduled jobs</h2>
+    <p>
+      The agent runs six scheduled jobs. Their schedules are set in the
+      <code>[crons.*]</code> sections of the configuration file.
+    </p>
+    <ul>
+      <li>
+        <code>db-snapshots</code> takes a point-in-time copy of the database
+        using the SQLite backup API. See <a href="#backups">backups</a>.
+      </li>
+      <li>
+        <code>db-daily</code> expires old data and reclaims space. It prunes
+        shared secrets after 32 days, login and audit records after 7 days,
+        pending vault invitations after 7 days, and Stripe events after 60
+        days, then runs an optimize pass.
+      </li>
+      <li>
+        <code>db-weekly</code> analyzes the query planner statistics and
+        compacts the free space left behind by deletions.
+      </li>
+      <li>
+        <code>db-monthly</code> prunes the history of past job runs and
+        vacuums the database.
+      </li>
+      <li>
+        <code>sync-subscriptions</code> reconciles subscription state with
+        the payment provider.
+      </li>
+      <li>
+        <code>stripe-events</code> reconciles payment provider events that
+        arrive by webhook.
+      </li>
+    </ul>
+
+    <h3>Job states</h3>
+    <p>
+      Each job keeps its state in the database, so the agent can pick up
+      where it left off across restarts. There are four states.
+    </p>
+    <ul>
+      <li>
+        <code>stopped</code>: the normal resting state. The job runs on
+        its schedule.
+      </li>
+      <li>
+        <code>running</code>: the job is in progress. If the agent dies
+        mid-run, this state is reset at the next startup.
+      </li>
+      <li>
+        <code>pending</code>: the job runs immediately on startup. This
+        is how you force a job to run now.
+      </li>
+      <li>
+        <code>disabled</code>: the job will not execute at all.
+      </li>
+    </ul>
+
+    <h3>Things to watch</h3>
+    <ul>
+      <li>
+        The monthly vacuum needs roughly as much free disk as the database
+        occupies. A vacuum that fails will show up as an error in the log.
+      </li>
+      <li>
+        Snapshots copy the database in one pass, which can briefly pause
+        writes. On a busy instance this is the most noticeable thing the
+        scheduled jobs do.
+      </li>
+      <li>
+        A job that fails is retried on its next scheduled slot, not
+        immediately. Check the log rather than assuming a failure is fatal.
+      </li>
+    </ul>
+  </section>
+
+  <section id="monitoring">
+    <h2>Monitoring</h2>
+
+    <h3>Metrics</h3>
+    <p>
+      The agent exposes <a href="https://prometheus.io/">Prometheus</a> metrics
+      at <code>/api/metrics</code>.
+    </p>
+    <p>
+      Application-specific metrics are prefixed with <code>ol_*</code>.
+    </p>
+    <pre>ol_users       users in the database
+ol_documents   secure documents
+ol_folders     folders
+ol_shares      outstanding shared secrets
+ol_vaults      vaults
+
+ol_logins_success_total   successful logins
+ol_logins_failure_total   failed logins
+ol_logins_bogus_total     malformed login attempts
+ol_logins_limited_total   logins refused by the rate limiter
+ol_signups_total          accounts created
+
+ol_passphrase_limited_total passphrase changes refused by the rate limiter
+
+ol_emails_sent_total      messages handed to the SMTP server
+ol_emails_dropped_total   messages dropped because the queue was full
+ol_memc_sessions_hits     session lookups served from the cache
+ol_memc_sessions_miss     session lookups that missed the cache
+ol_memc_sessions_puts     sessions written to the cache
+
+ol_web_&lt;route&gt;   request duration summary, one per handler</pre>
+    <p>
+      The endpoint is unauthenticated. If the instance is reachable from the
+      internet, restrict it at the reverse proxy, as described in the setup
+      guide.
+    </p>
+    <p>
+      The counters worth alerting on are the failure and drop rates: a
+      rising <code>ol_logins_failure_total</code> suggests credential
+      stuffing, and any <code>ol_emails_dropped_total</code> means the SMTP
+      server is not keeping up or is unreachable.
+    </p>
+
+    <h3>The moderation area</h3>
+    <p>
+      Administrators can access <code>/moderate</code>. From there they can see
+      the user count and any payment provider events that need attention.
+    </p>
+  </section>
+
+  <section id="backups">
+    <h2>Snapshots</h2>
+    <p>
+      The <code>onlylogins</code> agent can create snapshots and maintain a
+      retention policy on backup files automatically. It is up to the operator
+      to ensure these backups make it off the primary host. This could be done
+      by simply using a networked filesystem mounted as the snapshots directory.
+    </p>
+
+    <h3>Automatic snapshots</h3>
+    <p>
+      The <code>db-snapshots</code> job writes point-in-time copies of the
+      database into the directory named by <code>[database] snapshots</code>.
+      Files are named <code>snapshot-&lt;timestamp&gt;.db</code> and are
+      created with mode 0600.
+    </p>
+    <p>
+      The default retention policy keeps the two most recent snapshots in
+      addition to the one just taken, so three files are on disk at any time.
+      That is enough to recover from a corrupt database, but will not save you
+      from a destroyed host.
+    </p>
+
+    <h3>Copying snapshots off the host</h3>
+    <p>
+      If the snapshots directory is not a network filesystem, copy the
+      snapshots off the host using a tool like <code>rsync</code> on a regular
+      schedule.
+    </p>
+    <pre>rsync -a --delete /mnt/snapshots/ backup-host:/backups/onlylogins/</pre>
+    <p>
+      Treat the snapshot files with the same care that you would give the
+      primary database. They contain sensitive information even if encrypted.
+    </p>
+
+    <h3>Restoring a snapshot</h3>
+    <p>
+      Stop the agent first. Restoring underneath a running agent will corrupt
+      the database.
+    </p>
+    <pre>systemctl stop onlylogins
+
+# keep the current database out of the way
+mv /var/lib/onlylogins/onlylogins.database /var/lib/onlylogins/onlylogins.database.bak
+rm -f /var/lib/onlylogins/onlylogins.database-wal
+rm -f /var/lib/onlylogins/onlylogins.database-shm
+
+# put the snapshot in place
+cp /mnt/snapshots/snapshot-1750000000.db /var/lib/onlylogins/onlylogins.database
+chown onlylogins:onlylogins /var/lib/onlylogins/onlylogins.database
+chmod 0600 /var/lib/onlylogins/onlylogins.database
+
+systemctl start onlylogins</pre>
+    <p>
+      The write-ahead log and shared memory files must be removed alongside
+      the database. Leaving a stale <code>-wal</code> next to a restored
+      database will replay old transactions into it.
+    </p>
+    <p>
+      Keep the <code>.bak</code> file until the restored instance has been
+      checked over. Restoring a snapshot rolls back every change made since
+      that snapshot was taken, including account activity.
+    </p>
+  </section>
+
+  <section id="upgrades">
+    <h2>Upgrading</h2>
+
+    <h3>Replacing the binary</h3>
+    <p>
+      Upgrading the binary simply involves replacing the <code>onlylogins</code>
+      binary executable and then restarting the agent. Be sure to always do
+      the attestation check before using the downloaded binary.
+    </p>
+    <p>
+      This sequence of steps is safe because the process continues to run even
+      after the executable file is replaced. The process restart picks up the
+      newly installed binary.
+    </p>
+    <pre>
+mv ~/Downloads/onlylogins /opt/bin/onlylogins
+chmod +x /opt/bin/onlylogins
+systemctl restart onlylogins</pre>
+
+    <h3>Database schema</h3>
+    <p>
+      There is no separate migration step. The schema is applied on every
+      startup using statements that create a table only if it is missing.
+    </p>
+  </section>
+
+  <section id="tpm">
+    <h2>TPM maintenance</h2>
+    <p>
+      The sealed vault passphrase is bound to the TPM and to a set of PCR
+      values, which describe the state of the firmware and the boot chain. A
+      firmware update, a BIOS configuration change, or sometimes an
+      operating system update will change those values.
+    </p>
+    <p>
+      When that happens the agent can no longer unseal the passphrase, and it
+      refuses to start. This is the intended behavior; it is what makes the
+      sealed configuration useless to anyone who copies it off the machine.
+    </p>
+
+    <h3>Re-sealing</h3>
+    <p>
+      Using your paper copy of the passphrase, recovery is straightforward.
+      Simply re-do the <code>seal</code> steps from the initial configuration,
+      creating a fresh sealed configuration based on the new TPM PCR values.
+    </p>
+    <pre>onlylogins tpm devices
+onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed &lt;&lt;&lt; "xxx"
+onlylogins tpm verify --device /dev/tpmrm0 --input /etc/onlylogins/sealed
+systemctl restart onlylogins</pre>
+
+    <h3>Choosing PCRs</h3>
+    <p>
+      The default is to seal against PCRs <code>0,1,2</code>, which cover the
+      platform firmware, the firmware configuration, and the firmware code.
+      Using additional registers decreases the vector of attacks but increases
+      the operational overhead; reseal events become more common.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>PCR</th>
+          <th>What it measures</th>
+          <th>What it implies</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>0</td>
+          <td>Core system firmware executable code</td>
+          <td>Changes on a firmware update. Stable across operating system upgrades.</td>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td>Core system firmware data and host configuration</td>
+          <td>Changes on a firmware settings change or a hardware replacement.</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>Extended or pluggable executable code, including option ROMs</td>
+          <td>Changes when hardware carrying its own option ROM is added or removed.</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>Extended or pluggable firmware data</td>
+          <td>Changes with the configuration of pluggable hardware.</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>Boot loader code and the drivers it loads</td>
+          <td>Changes on a boot loader or kernel update.</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>GPT partition table, and the boot loader configuration</td>
+          <td>Changes when partitions are added, modified, or removed.</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>Resume from S4 and S5 power state events</td>
+          <td>Changes after a resume from hibernate. Do not seal to it.</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>Secure Boot state, including the PK, KEK, and db contents</td>
+          <td>Changes when Secure Boot is toggled or its keys are updated. Strong protection against a tampered boot chain.</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>Boot loader commands and the kernel command line</td>
+          <td>Changes when the kernel command line is edited.</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>Every file the boot loader reads, including the kernel image</td>
+          <td>Changes on every kernel or initramfs rebuild.</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>Protection of the IMA measurement log</td>
+          <td>Extended at runtime, so the value drifts. Do not seal to it.</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>Unified kernel image components and boot phase markers</td>
+          <td>Changes on every kernel update.</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td>Kernel command line, credentials, and initrd addons</td>
+          <td>Changes when credentials are refreshed.</td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td>System extension images</td>
+          <td>Changes when extensions are updated.</td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td>shim MOK certificates and hashes</td>
+          <td>Changes when a MOK is enrolled or revoked.</td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td>Root filesystem encryption key, machine ID, and filesystem identity</td>
+          <td>Changes when the disk encryption or partition layout changes.</td>
+        </tr>
+        <tr>
+          <td>16</td>
+          <td>Debug register, resettable at any time</td>
+          <td>Never seal to it.</td>
+        </tr>
+        <tr>
+          <td>17-22</td>
+          <td>Reserved for future use</td>
+          <td>Not measured by current firmware.</td>
+        </tr>
+        <tr>
+          <td>23</td>
+          <td>Application support, set and reset by the operating system</td>
+          <td>Never seal to it.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The seal is bound to the values these registers hold at the moment of
+      sealing. Any change to a selected register necessitates a reseal before
+      the agent will start again. That is why the default of 0, 1, and 2 is
+      reasonable: those registers are written by the firmware before the operating
+      system starts, and so they hold steady across operating system upgrades.
+    </p>
+    
+    <pre>onlylogins tpm seal --device /dev/tpmrm0 --pcrs 0,1,2,4 --output /etc/onlylogins/sealed</pre>
+  </section>
+
+  <section id="users">
+    <h2>Users and access</h2>
+
+    <h3>Administrators</h3>
+    <p>
+      The administrator list lives in the <code>[users]</code>
+      section of the configuration file, as a list of user IDs. It is applied
+      when the agent starts, so changing it means editing the file and
+      restarting.
+    </p>
+    <p>
+      The first account created on a new instance is assigned ID 2, which is
+      why that is the value in the example configuration. Account ID 1 is a
+      built-in sentinel and is not a real user.
+    </p>
+
+    <h3>Account standings</h3>
+    <p>
+      Each user account has a standing that determines what it may do.
+    </p>
+    <ul>
+      <li><strong>normal</strong>: the default for a user account</li>
+      <li><strong>admin</strong>: may access the moderation area</li>
+      <li>
+        <strong>banned</strong>: may not create new items, though the account
+        and its existing data remain in place
+      </li>
+      <li><strong>sentinel</strong>: reserved for the built-in account</li>
+    </ul>
+
+    <h3>Quotas</h3>
+    <p>
+      Accounts are limited by the document quota of their plan. Separately,
+      a single document may hold at most 100 items of each type, meaning 100
+      web links, 100 usernames, 100 passwords, and 100 key/value pairs.
+    </p>
+  </section>
+
+  <section id="troubleshooting">
+    <h2>Troubleshooting</h2>
+
+    <h3>The agent will not start</h3>
+    <ul>
+      <li>
+        The configuration is invalid. The error is printed before anything
+        else happens, and it names the offending section.
+      </li>
+      <li>
+        The TPM unseal failed, usually because the PCR values changed. See
+        <a href="#tpm">TPM maintenance</a>.
+      </li>
+      <li>
+        The port or socket is already in use. Check that the previous
+        instance actually stopped.
+      </li>
+      <li>
+        The agent cannot read the sealed blob or the TPM device. Both are
+        usually a permissions issue for the service user.
+      </li>
+    </ul>
+
+    <h3>Everyone is logged out</h3>
+    <p>
+      Session state is held in memcached, with a short-lived in-process copy
+      kept as a fast path. If memcached is unreachable, the in-process copy
+      expires after about five minutes and users start appearing logged out.
+      Check the <code>ol_memc_sessions_miss</code> metric and look for
+      <code>unable to put session</code> warnings in the log.
+    </p>
+    <p>
+      Keep in mind that sessions idle out after ten minutes by design, and no
+      session survives twelve hours regardless of how active the user is.
+      Neither of those is a fault.
+    </p>
+
+    <h3>Email is not arriving</h3>
+    <ul>
+      <li>
+        Confirm the <code>[smtp]</code> section is present and that the
+        server accepts <code>STARTTLS</code>. Direct SSL is not supported.
+      </li>
+      <li>
+        <code>ol_emails_dropped_total</code> counts messages discarded
+        because the outbound queue was full, which happens when the SMTP
+        server is slow or unreachable.
+      </li>
+      <li>
+        If the <code>[smtp]</code> section is absent entirely, outbound mail
+        is disabled and no delivery is attempted.
+      </li>
+    </ul>
+
+    <h3>Users cannot find their data</h3>
+    <p>
+      Vault data is encrypted under a key derived from the user's passphrase. If
+      a user changed their passphrase, their existing browser cookies no longer
+      decrypt anything and they must log in again.
+    </p>
+  </section>
+</div>
+{{end}}

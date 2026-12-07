@@ -1,0 +1,110 @@
+{{define "middle"}}
+<div class="middle preparation">
+  <h1>Preparation</h1>
+
+  <section id="hardware">
+    <h2>Choosing hardware</h2>
+    <p>
+      A self-hosted OnlyLogins service has the following hardware requirements.
+    </p>
+    <ul>
+      <li>AMD64 CPU</li>
+      <li>Trusted Platform Module</li>
+      <li>Network interface</li>
+      <li>128 MiB memory (minimum)</li>
+      <li>1 GiB disk (approx)</li>
+      <li>1 GiB secondary disk (approx)</li>
+    </ul>
+    <p>
+      Although it is possible to recompile OnlyLogins for any architecture
+      supported by the Go toolchain, the core
+      <a href="https://pkg.go.dev/golang.org/x/crypto/argon2">argon2</a>
+      package used for cryptographic functions is optimized only for
+      <code>amd64</code> platforms. Other architectures will experience
+      degraded performance.
+    </p>
+    <p>
+      The use of a Trusted Platform Module (TPM) is mandatory. This hardware
+      chip is used to create an encrypted JSON file containing a global
+      passphrase. The key derived from this passphrase is
+      <strong>not</strong> used to encrypt user data or shared Vault data.
+      Instead, it is used to encrypt data being sent using the <i>Send</i>
+      feature, and to escrow vault keys when inviting another user to join a
+      Vault. The TPM can provide protection against a stolen hard drive,
+      compromised system firmware, and a modified operating system. The level
+      of security depends on the PCR set prescribed at seal time, discussed in
+      the <a href="/guides/setup">setup guide</a>.
+    </p>
+    <p>
+      For secure operation, OnlyLogins will need to be configured to bind to
+      a specific network interface, which then integrates with a reverse proxy
+      operating in a secure HTTPS mode. The use of a Unix domain socket is also
+      supported.
+    </p>
+    <p>
+      While OnlyLogins is very memory-efficient in most respects, the
+      <code>argon2</code> key derivation function intentionally requires extra
+      memory to strengthen security. This will have negligible impact on most
+      homelab environments, but large-scale deployments will need to provision
+      a substantial amount of memory to handle concurrent logins.
+    </p>
+    <p>
+      The amount of disk space required is directly related to the amount of
+      data being stored through the OnlyLogins service. There is a small amount
+      of overhead for every piece of data uploaded, due to encryption buffering
+      and metadata.
+    </p>
+    <p>
+      If OnlyLogins is configured to create periodic snapshots of the database,
+      which is <strong>strongly</strong> encouraged, it is best to have those
+      snapshots be stored on a second physical hard disk. This avoids data loss
+      in the likely scenario that one of the hard drives suffers a mechanical
+      failure before the other.
+    </p>
+
+  </section>
+
+  <section id="operating-system">
+    <h2>Choosing an operating system</h2>
+    <p>
+      The officially supported operating system is Ubuntu Linux LTS.
+    </p>
+    <p>
+      Plenty of other operating systems are perfectly capable of hosting the
+      OnlyLogins service, but the system parameters and configuration will vary
+      for each one. Windows is not compatible.
+    </p>
+    <p>
+      Opening issues regarding system compatibility is acceptable within reason.
+      Do <strong>not</strong> open issues regarding package management. Those
+      discussions belong on package management mailing lists. The OnlyLogins
+      project offers the executable binary and its source code, available on the
+      <a href="https://github.com/cattlecloud/onlylogins/releases">releases</a>
+      page.
+    </p>
+    <p>
+      The chosen operating system must have firmware support for the installed
+      Trusted Platform Module hardware chip. If you can see the device under
+      the <code>/dev</code> device tree, that is a good sign.
+    </p>
+    <pre>/dev/tpm0
+/dev/tpmrm0</pre>
+    <p>
+      The operating system should have a production-grade firewall that is
+      configured to block all traffic not relevant to the service. Open port
+      443 for HTTPS traffic and close all others.
+    </p>
+    <p>
+      Although not strictly required for operation, the use of Linux
+      network namespaces (or comparable isolation techniques on other operating
+      systems) is encouraged. These are typically used to isolate the OnlyLogins
+      process with a companion service mesh process which then mediates TLS
+      connectivity with a publicly exposed HTTPS-enabled reverse proxy.
+    </p>
+    <p>
+      The use of deployment systems like HashiCorp Nomad or Kubernetes is
+      beyond the scope of these guides.
+    </p>
+  </section>
+</div>
+{{end}}

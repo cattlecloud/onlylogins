@@ -1,0 +1,336 @@
+{{define "middle"}}
+<div class="middle setup">
+  <h1>Setup</h1>
+
+  <section id="install">
+    <h2>Install guide</h2>
+    <p>
+      Follow this guide after preparing a host as described by the
+      <a href="/guides/preparation">preparation</a> guide. A host with an
+      Ubuntu Linux installation and a working TPM is assumed. You might also
+      want to pre-configure DNS.
+    </p>
+
+    <h3>Install the binary</h3>
+    <p>
+      The pre-compiled binaries for Linux on AMD64 are published on the
+      <a href="https://github.com/cattlecloud/onlylogins/releases">releases</a>
+      page. Install the binary somewhere on the system PATH.
+      <code>/opt/bin/onlylogins</code>
+    </p>
+    <p>
+      After the download completes, use GitHub's <code>gh</code> tool to verify
+      the executable matches the expected attestation published by the GitHub
+      release.
+    </p>
+    <pre>gh attestation verify --repo cattlecloud/onlylogins ./onlylogins</pre>
+
+    <h3>From source</h3>
+    <p>
+      The alternative is to build from source. This requires the Go
+      toolchain and a C compiler, because OnlyLogins bundles SQLite. Use the
+      <code>Justfile</code> in the project to correctly compile the source code.
+    </p>
+    <pre>just init compile</pre>
+
+    <h3>Setup the service account</h3>
+    <p>
+      The OnlyLogins agent should be run as a dedicated unprivileged Unix
+      account. It will need read access to the configuration file, the sealed
+      vault encryption JSON file, the TPM device, and write access to the
+      database and snapshot directories.
+    </p>
+    <p>
+      In the examples below it is assumed that snapshots will be stored on a
+      secondary device mounted at <code>/mnt/snapshots</code>.
+    </p>
+
+    <pre>adduser --system --no-create-home --shell=/bin/false --group onlylogins
+mkdir -p /etc/onlylogins /var/lib/onlylogins /mnt/snapshots
+chown onlylogins:onlylogins /var/lib/onlylogins /mnt/snapshots
+chmod 0700 /var/lib/onlylogins /mnt/snapshots</pre>
+
+    <p>
+      The agent creates the database file and the snapshots directory on its
+      own with suitable permissions if they are missing, but making them in
+      advance keeps ownership and permissions under your explicit control.
+    </p>
+
+    <h3>Install memcached</h3>
+    <p>
+      The <code>memcached</code> daemon holds session state. Without it, sessions live
+      only in the agent process. This implies every restart forces a logout for
+      every user, and the sliding session window will not be active. Listen on a
+      Unix domain socket rather than a TCP port, and keep the socket out of the
+      way of any public interface.
+    </p>
+    <pre>memcached --user memcache -s /var/lib/memcached/mc.sock --memory 64</pre>
+    <p>
+      Now add the <code>onlylogins</code> service user to the <code>memcache</code> group
+      so that the process may access the socket file.
+    </p>
+    <pre>usermod -aG memcache onlylogins</pre>
+
+    <h3>Seal the vault passphrase</h3>
+    <p>
+      The global cypher passphrase is sealed to the TPM so that the secret is
+      bound to the hardware of this machine. Locate the TPM device, seal a
+      passphrase to it, then verify that the sealed file unseals correctly.
+    </p>
+    <p>
+      Ensure a paper copy of the global cypher passphrase exists in a secure
+      location like a fire-proof safe or a safety deposit box at a bank. The
+      passphrase must be used again to re-seal in the event of a TPM failure
+      or if the PCR values change. This could happen during system
+      firmware updates, operating system updates, BIOS configuration changes
+      and/or hardware changes. Use the <code>--pcrs</code> options to specify
+      the level of security appropriate for your installation.
+    </p>
+    <p>
+      The passphrase must be in <code>uuid4</code> format.
+    </p>
+    <pre>onlylogins tpm devices
+onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed &lt;&lt;&lt; "xxx"
+onlylogins tpm verify --device /dev/tpmrm0 --input /etc/onlylogins/sealed</pre>
+    <p>
+      These commands talk to the TPM device, so run them as <code>root</code> or
+      as a user belonging to the TPM group, usually <code>tss</code>. Note that
+      interactions with the TPM may take several seconds.
+    </p>
+
+    <h3>Write the configuration</h3>
+    <p>
+      The agent reads the TOML config file specified with <code>--config</code>.
+      A complete production-ready
+      <a href="https://github.com/cattlecloud/onlylogins/blob/main/hack/example.toml">config.toml</a>
+      example exists in the Git repository.
+    </p>
+
+    <h3>Configure Systemd</h3>
+    <p>
+      On Linux systems prepare a systemd unit file. The unit file below is
+      derived from this <a href="https://savemystuff.net/note/39">example</a>.
+    </p>
+
+    <p>
+      Note the setting of <code>ULOG_NOTIMESTAMP</code> to suppress redundant timestamps
+      in logs, which is a feature of the sophisticated
+      <a href="https://cattlecloud.net/go/ulog">ulog</a> logging library.
+    </p>
+
+    <details>
+      <summary>Systemd Unit File</summary>
+      <pre>[Unit]
+Description=OnlyLogins Password Manager v1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/bin/onlylogins agent --config /etc/onlylogins/config.toml
+Type=simple
+Restart=always
+RestartSec=5
+User=onlylogins
+Group=onlylogins
+SupplementaryGroups=memcache
+
+ReadWritePaths=/var/lib/onlylogins
+PrivateTmp=yes
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+
+Environment="ULOG_NOTIMESTAMP=true"
+
+CPUQuota=200%
+CPUWeight=1000
+OOMScoreAdjust=-400
+MemoryLow=128M
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target</pre>
+    </details>
+
+    <h3>Setup a reverse proxy</h3>
+    <p>
+      The agent speaks plain HTTP, either over a local TCP address or through
+      a Unix Domain Socket (UDS). You must terminate TLS at a reverse proxy and
+      forward to the agent, either on the local TCP address or over a Unix
+      domain socket. Set
+      <code>http.advertise</code> to the public URL so that generated links
+      reference the proxy and not the local agent.
+    </p>
+    <p>
+      It may also be important to restrict access to the <code>/api/metrics</code>
+      endpoint if the service is going to be exposed to the public. A simple
+      way to do this is with basic authentication configuration in your reverse
+      proxy.
+    </p>
+    <p>
+      The <code>Caddyfile</code> snippet below demonstrates a basic configuration.
+    </p>
+    <details>
+      <summary>Caddyfile</summary>
+      <pre>onlylogins.example.com {
+        basic_auth /api/metrics {
+                metrics &lt;hash&gt;
+        }
+        reverse_proxy 127.0.0.1:3000
+}</pre>
+    </details>
+
+    <h3>Create the admin account</h3>
+    <p>
+      Open the site in a browser and create the first account. The first
+      account created is assigned user ID 2. In the example configuration this
+      user is assigned the <code>admin</code> role.
+    </p>
+    <pre>[users]
+admins = [2]</pre>
+  </section>
+
+  <section id="configuration">
+    <h2>Configuration</h2>
+    <p>
+      The complete configuration for the <code>onlylogins</code> service exists
+      in a single <a href="https://toml.io/en/">TOML</a> file passed to the
+      agent via <code>--config</code>.
+    </p>
+    <pre>onlylogins agent --config &lt;filename&gt;</pre>
+
+    <p>
+      Every section is validated at startup and the agent will refuse to start
+      if any part of the configuration is missing or inconsistent with
+      expectations. The <code>[memcache]</code>, <code>[smtp]</code>, and
+      <code>[stripe]</code> sections are optional. When omitted, these features
+      are automatically disabled.
+    </p>
+
+    <h3>[runtime]</h3>
+    <pre><span class="comment"># environment can be "local", "staging", or "production"</span>
+<span class="comment"># any environment other than "local" requires a tpm sealed vault</span>
+environment = "production"
+
+<span class="comment"># set with your own domain if self hosting</span>
+domain      = "onlylogins.example.com"</pre>
+
+    <h3>[users]</h3>
+    <pre><span class="comment"># admins are the list of user IDs that have access to administrative features</span>
+<span class="comment"># the first user to sign up is assigned ID=2 and is assumed to be an admin</span>
+<span class="comment"># the list may not be empty</span>
+admins      = [2]</pre>
+
+    <h3>[http]</h3>
+    <pre><span class="comment"># the process will bind to this network address</span>
+<span class="comment"># must set with port; exclusive with socket</span>
+address   = "127.0.0.1"
+
+<span class="comment"># the process will listen on this tcp port</span>
+<span class="comment"># must set with address; exclusive with socket</span>
+<span class="comment"># the port must be greater than 1024</span>
+port      = 3000
+
+<span class="comment"># use socket to listen to a unix domain socket instead of using a tcp interface</span>
+<span class="comment"># exclusive with address and port</span>
+socket    = ""
+
+<span class="comment"># the advertise address is used when generating self-referential links in HTML</span>
+<span class="comment"># template rendering; always required</span>
+advertise = "https://onlylogins.example.com"</pre>
+
+    <h3>[database]</h3>
+    <pre><span class="comment"># the path to the database file; self creates @ 0600</span>
+path      = "/var/lib/onlylogins/onlylogins.database"
+
+<span class="comment"># the path to the database snapshots directory; self creates @ 0700 and</span>
+<span class="comment"># snapshot database files @ 0600</span>
+<span class="comment"># best practice to place this on a separate physical drive</span>
+snapshots = "/mnt/snapshots"</pre>
+
+    <h3>[memcache]</h3>
+    <pre><span class="comment"># the memcached instances to connect to for session caching</span>
+<span class="comment"># can be unix domain socket paths, or address:port for tcp connections</span>
+instances        = ["/var/lib/memcached/mc.sock"]
+
+<span class="comment"># the dial timeout to the memcached process; must be at least 100ms</span>
+dial-timeout     = "250ms"
+
+<span class="comment"># the default timeout for user sessions; must be at least 1s</span>
+<span class="comment"># a sliding window will keep the session refreshed until a ttl of no-activity</span>
+<span class="comment"># is exceeded</span>
+default-ttl      = "10m"
+
+<span class="comment"># the number of idle connections to allow to the memcached instance(s)</span>
+<span class="comment"># must be at least 1</span>
+idle-connections = 1</pre>
+
+    <h3>[smtp]</h3>
+    <pre><span class="comment"># the outbound smtp server address</span>
+outbound = "mail.example.com"
+
+<span class="comment"># the outbound smtp server port</span>
+<span class="comment"># must be capable of STARTTLS; direct SSL is unsupported</span>
+port     = 587
+
+<span class="comment"># the smtp auth username and password</span>
+<span class="comment"># both must be set, or neither</span>
+username = ""
+password = ""
+
+<span class="comment"># the email address to set on "From" fields</span>
+from     = "no-reply@onlylogins.example.com"
+
+<span class="comment"># optional; the email address to set on "Reply-To" fields</span>
+reply-to = ""</pre>
+
+    <h3>[vault]</h3>
+    <pre><span class="comment"># the unix device of your trusted platform module (TPM)</span>
+<span class="comment"># for v2 devices this will be the resource manager for the device</span>
+<span class="comment"># list available devices using the "onlylogins tpm devices" command</span>
+device = "/dev/tpmrm0"
+
+<span class="comment"># the sealed credential information containing encrypted passphrase</span>
+<span class="comment"># create using the "onlylogins tpm seal" command</span>
+sealed = "/etc/onlylogins/sealed"
+
+<span class="comment"># alternatively, a plaintext passphrase for local development only</span>
+<span class="comment"># mutually exclusive with sealed; rejected in staging and production</span>
+<span class="comment"># passphrase = "f47ac10b-58cc-4372-a567-0e02b2c3d479"</span></pre>
+
+    <h3>[crons.*]</h3>
+    <p>
+      The agent runs a number of scheduled background jobs. Each one is a
+      section with a <code>schedule</code> key holding a standard cron
+      expression. All of them are required.
+    </p>
+    <pre><span class="comment"># take a snapshot of the database</span>
+[crons.db-snapshots]
+schedule = "0 2 * * *"
+
+<span class="comment"># daily database maintenance</span>
+[crons.db-daily]
+schedule = "0 3 * * *"
+
+<span class="comment"># weekly database maintenance</span>
+[crons.db-weekly]
+schedule = "0 4 * * 0"
+
+<span class="comment"># monthly database maintenance</span>
+[crons.db-monthly]
+schedule = "0 5 1 * *"
+
+<span class="comment"># reconcile subscriptions</span>
+[crons.sync-subscriptions]
+schedule = "0 3 * * *"
+
+<span class="comment"># reconcile stripe events</span>
+[crons.stripe-events]
+schedule = "15 * * * *"</pre>
+  </section>
+</div>
+{{end}}

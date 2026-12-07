@@ -62,6 +62,7 @@ Allow: /about
 Allow: /privacy
 Allow: /terms
 Allow: /help
+Allow: /guides
 Allow: /vaults
 Allow: /tools
 Allow: /patreon
