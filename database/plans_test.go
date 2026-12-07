@@ -137,3 +137,21 @@ func TestPlans_SubscriberCounts(t *testing.T) {
 	must.Eq(t, 2, counts[records.PlansFree])
 	must.Eq(t, 1, counts[records.PlansPatreon])
 }
+
+func TestPlans_SetDocsLimit(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	p := db.Plans()
+
+	must.NoError(t, p.SetDocsLimit(ctx, records.PlansFree, 512))
+
+	got, err := p.Get(ctx, records.PlansFree)
+	must.NoError(t, err)
+	must.Eq(t, 512, got.DocumentsLimit)
+
+	// the other plan is unaffected
+	other, err := p.Get(ctx, records.PlansPatreon)
+	must.NoError(t, err)
+	must.Eq(t, 8192, other.DocumentsLimit)
+}

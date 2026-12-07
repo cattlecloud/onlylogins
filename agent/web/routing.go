@@ -195,6 +195,12 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:  ui.Mod("mod_plans.html"),
 	})
 
+	a.handleModerate(router, &modPlanHTTP{
+		log:   ulog.New("http/mod/plan"),
+		store: a.store,
+		html:  ui.Mod("mod_plan.html"),
+	})
+
 	a.handleModerate(router, &modHistoryHTMX{
 		log:   ulog.New("htmx/mod/history"),
 		store: a.store,
