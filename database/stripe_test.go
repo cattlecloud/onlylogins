@@ -541,3 +541,88 @@ func upgradeUser(ctx scope.C, t *testing.T, s Stripe, uid users.Identity, plan r
 	err := s.UpsertSubscription(ctx, update)
 	must.NoError(t, err)
 }
+
+func TestStripe_CountCustomers(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	stripe := db.Stripe()
+
+	count, err := stripe.CountCustomers(ctx)
+	must.NoError(t, err)
+	must.Zero(t, count)
+
+	uid := insertUser(t, ctx, db, "test")
+	must.NoError(t, stripe.SetCustomer(ctx, uid, "cus_test123"))
+
+	count, err = stripe.CountCustomers(ctx)
+	must.NoError(t, err)
+	must.Eq(t, 1, count)
+}
+
+func TestStripe_SubscriptionStatuses(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	stripe := db.Stripe()
+
+	// no subscriptions yet
+	statuses, err := stripe.SubscriptionStatuses(ctx)
+	must.NoError(t, err)
+	must.SliceEmpty(t, statuses)
+
+	// an active subscription
+	active := insertUser(t, ctx, db, "active")
+	upgradeUser(ctx, t, stripe, active, records.PlansPatreon)
+
+	// a canceled subscription
+	canceled := insertUser(t, ctx, db, "canceled")
+	must.NoError(t, stripe.UpsertSubscription(ctx, &payments.UpdateStripeSubscription{
+		User: canceled,
+		Sub: &payments.StripeSubscription{
+			SubscriptionID:   fmt.Sprintf("sub_test_%d", canceled),
+			PriceID:          "price_test",
+			Status:           "canceled",
+			CurrentPeriodEnd: 1735689600,
+		},
+		Plan: records.PlansPatreon,
+	}))
+
+	statuses, err = stripe.SubscriptionStatuses(ctx)
+	must.NoError(t, err)
+	must.SliceLen(t, 2, statuses)
+
+	// ordered ascending by status: active, canceled
+	must.Eq(t, "active", statuses[0].Status)
+	must.Eq(t, 1, statuses[0].Count)
+	must.Eq(t, "canceled", statuses[1].Status)
+	must.Eq(t, 1, statuses[1].Count)
+}
+
+func TestStripe_ScheduledCancellations(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	stripe := db.Stripe()
+
+	count, err := stripe.ScheduledCancellations(ctx)
+	must.NoError(t, err)
+	must.Zero(t, count)
+
+	uid := insertUser(t, ctx, db, "test")
+	must.NoError(t, stripe.UpsertSubscription(ctx, &payments.UpdateStripeSubscription{
+		User: uid,
+		Sub: &payments.StripeSubscription{
+			SubscriptionID:   fmt.Sprintf("sub_test_%d", uid),
+			PriceID:          "price_test",
+			Status:           "active",
+			CurrentPeriodEnd: 1735689600,
+			CancelAt:         1738281600,
+		},
+		Plan: records.PlansPatreon,
+	}))
+
+	count, err = stripe.ScheduledCancellations(ctx)
+	must.NoError(t, err)
+	must.Eq(t, 1, count)
+}

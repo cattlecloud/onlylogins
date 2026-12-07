@@ -1,0 +1,92 @@
+{{define "contains"}}
+<div class="modpage plans">
+  <h4>plans</h4>
+
+<div class="help">
+  <p class="instructions">plan metrics</p>
+</div>
+
+{{if .StripeProblems}}
+<div class="notice warning">
+  <strong>stripe webhook events need attention ({{len .StripeProblems}})</strong>
+  <p>failed events are retried for up to 3 days; dead events require manual review</p>
+  <ul>
+  {{range .StripeProblems}}
+    <li>
+      <code>{{.ID}}</code> &middot; {{.Type}} &middot; {{.Status}} &middot; {{Ago .Received}}{{if .Attempts}} &middot; attempts {{.Attempts}}{{end}}
+      {{if .LastError}}<div class="error">{{.LastError}}</div>{{end}}
+    </li>
+  {{end}}
+  </ul>
+</div>
+{{end}}
+
+<div class="content">
+  <table>
+    <thead>
+      <tr>
+        <th>plan</th>
+        <th>price</th>
+        <th>docs limit</th>
+        <th>subs</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .Plans}}
+      <tr>
+        <td>{{.Label}}</td>
+        <td>{{.Price}}</td>
+        <td>{{.DocumentsLimit}}</td>
+        <td>{{index $.Subscribers .ID}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+
+<div class="content">
+  <table>
+    <thead>
+      <tr>
+        <th>metric</th>
+        <th>count</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>stripe customers</td>
+        <td>{{.StripeCustomers}}</td>
+      </tr>
+      <tr>
+        <td>scheduled cancellations</td>
+        <td>{{.ScheduledCancellations}}</td>
+      </tr>
+      <tr>
+        <td>stripe event problems</td>
+        <td>{{len .StripeProblems}}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="content">
+  <table>
+    <thead>
+      <tr>
+        <th>subscription status</th>
+        <th>count</th>
+      </tr>
+    </thead>
+    <tbody>
+    {{range .SubscriptionStatuses}}
+      <tr>
+        <td>{{.Status}}</td>
+        <td>{{.Count}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+
+</div>
+{{end}}

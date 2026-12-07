@@ -9,6 +9,26 @@ import (
 	"github.com/shoenig/test/must"
 )
 
+func TestPlan_Price(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name   string
+		cents  int
+		expect string
+	}{
+		{name: "free", cents: 0, expect: "$0.00"},
+		{name: "patreon", cents: 199, expect: "$1.99"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			plan := &Plan{MonthlyPrice: tc.cents}
+			must.Eq(t, tc.expect, plan.Price())
+		})
+	}
+}
+
 func TestUsage_Percent(t *testing.T) {
 	t.Parallel()
 

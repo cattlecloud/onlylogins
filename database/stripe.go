@@ -38,6 +38,11 @@ type Stripe interface {
 	ExpireEvents(scope.C, time.Time) (int, error)
 	ProblemEvents(scope.C, time.Time, int) ([]*payments.StripeEvent, error)
 	PruneEvents(scope.C, time.Duration) (int, error)
+
+	// metrics
+	CountCustomers(scope.C) (int, error)
+	SubscriptionStatuses(scope.C) ([]*payments.SubscriptionStatusCount, error)
+	ScheduledCancellations(scope.C) (int, error)
 }
 
 func (s *store) Stripe() Stripe {
@@ -620,4 +625,64 @@ func (s *stripesql) CurrentPlan(ctx scope.C, uid users.Identity) (records.PlansE
 	}
 
 	return litesql.QueryRow(ctx, tx, f, statement, uid)
+}
+
+// CountCustomers returns the number of users with a stripe customer record.
+func (s *stripesql) CountCustomers(ctx scope.C) (int, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return 0, xerr
+	}
+	defer done()
+
+	const statement = `select count(users_id) from stripe_customers`
+
+	count, qerr := litesql.QueryRow(ctx, tx, scanCount, statement)
+	if qerr != nil {
+		return 0, fmt.Errorf("stripe count customers: %w", qerr)
+	}
+	return count, nil
+}
+
+// SubscriptionStatuses returns the number of subscriptions in each status.
+func (s *stripesql) SubscriptionStatuses(ctx scope.C) ([]*payments.SubscriptionStatusCount, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return nil, xerr
+	}
+	defer done()
+
+	const statement = `
+	select status, count(id)
+	from stripe_subscriptions
+	group by status
+	order by status asc`
+
+	f := func(scan litesql.ScanFunc) (*payments.SubscriptionStatusCount, error) {
+		s := new(payments.SubscriptionStatusCount)
+		err := scan(&s.Status, &s.Count)
+		return s, err
+	}
+
+	return litesql.QueryRows(ctx, tx, f, statement)
+}
+
+// ScheduledCancellations returns the number of subscriptions scheduled to
+// cancel at period end.
+func (s *stripesql) ScheduledCancellations(ctx scope.C) (int, error) {
+	tx, done, xerr := s.ldb.StartRead(ctx)
+	if xerr != nil {
+		return 0, xerr
+	}
+	defer done()
+
+	const statement = `
+	select count(id) from stripe_subscriptions
+	where cancel_at > 0`
+
+	count, qerr := litesql.QueryRow(ctx, tx, scanCount, statement)
+	if qerr != nil {
+		return 0, fmt.Errorf("stripe count scheduled cancellations: %w", qerr)
+	}
+	return count, nil
 }

@@ -43,6 +43,13 @@ type StripeSubscription struct {
 	CancelAt         int64
 }
 
+// SubscriptionStatusCount reports how many subscriptions are currently in a
+// given status (active, past_due, canceled, unpaid, etc.).
+type SubscriptionStatusCount struct {
+	Status string
+	Count  int
+}
+
 func (s *StripeSubscription) Validate() error {
 	if s == nil {
 		return errors.New("subscription is nil")
