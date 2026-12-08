@@ -15,10 +15,6 @@ import (
 // folder label.
 const DefaultFolder = "LastPass"
 
-// totpKey is the key name used to store a login's TOTP secret as a key/value
-// pair, since OnlyLogins has no dedicated TOTP field.
-const totpKey = "totp"
-
 // secureNoteURL is the URL LastPass uses to mark a secure note.
 const secureNoteURL = "http://sn"
 
@@ -28,12 +24,13 @@ type Skipped struct {
 	Cards      int // structured "Credit Card" secure notes
 	Identities int // structured "Address" secure notes
 	OtherNotes int // other structured secure notes (bank account, passport, etc.)
+	TOTP       int // login TOTP secrets
 	Items      int // rows that produced no usable document
 }
 
 // Total reports the number of skipped features across all categories.
 func (s *Skipped) Total() int {
-	return s.Cards + s.Identities + s.OtherNotes + s.Items
+	return s.Cards + s.Identities + s.OtherNotes + s.TOTP + s.Items
 }
 
 // Convert maps a decoded LastPass CSV export into the OnlyLogins export shape,
@@ -83,10 +80,10 @@ func convertRow(row Row, skip *Skipped) *sitecontent.ExportDocument {
 	if row.URL == secureNoteURL {
 		return convertSecureNote(row, skip)
 	}
-	return convertLogin(row)
+	return convertLogin(row, skip)
 }
 
-func convertLogin(row Row) *sitecontent.ExportDocument {
+func convertLogin(row Row, skip *Skipped) *sitecontent.ExportDocument {
 	document := &sitecontent.ExportDocument{Name: row.Name}
 
 	if row.URL != "" {
@@ -99,7 +96,7 @@ func convertLogin(row Row) *sitecontent.ExportDocument {
 		document.Passwords = append(document.Passwords, row.Password)
 	}
 	if row.TOTP != "" {
-		document.Keyvals = append(document.Keyvals, [2]string{totpKey, row.TOTP})
+		skip.TOTP++
 	}
 	if row.Extra != "" {
 		document.Note = row.Extra

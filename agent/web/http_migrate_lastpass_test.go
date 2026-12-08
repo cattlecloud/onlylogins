@@ -116,7 +116,7 @@ func TestLastPassMigrate_Post_HappyPath(t *testing.T) {
 
 	content := lastpassCSV(t, [][]string{
 		{"url", "username", "password", "totp", "extra", "name", "grouping", "fav"},
-		{"https://github.com", "shoenig", "s3cret!", "JBSWY3DPEHPK3PXP", "remember the milk", "github", "Work", "0"},
+		{"https://github.com", "shoenig", "s3cret!", "", "remember the milk", "github", "Work", "0"},
 	})
 
 	sessionCookie := scache.Create(mocks.Nobody, 1*time.Minute)
@@ -130,7 +130,7 @@ func TestLastPassMigrate_Post_HappyPath(t *testing.T) {
 	must.StrContains(t, body, `class="panel summary success"`)
 	must.StrContains(t, body, "1</strong> folders created")
 	must.StrContains(t, body, "1</strong> documents created")
-	must.StrContains(t, body, "5</strong> values added")
+	must.StrContains(t, body, "4</strong> values added")
 	must.StrNotContains(t, body, "Some items were skipped.")
 
 	ctx, cancel := scope.TTL(testwait)
@@ -153,9 +153,7 @@ func TestLastPassMigrate_Post_HappyPath(t *testing.T) {
 	must.SliceLen(t, 1, document.Passwords)
 	must.Eq(t, "s3cret!", document.Passwords[0].Unlock(cypher.Cypher()))
 
-	must.SliceLen(t, 1, document.Keyvals)
-	must.Eq(t, "totp", document.Keyvals[0].K.Unveil())
-	must.Eq(t, "JBSWY3DPEHPK3PXP", document.Keyvals[0].Unlock(cypher.Cypher()))
+	must.SliceLen(t, 0, document.Keyvals)
 
 	must.NotNil(t, document.Note)
 	must.Eq(t, "remember the milk", document.Note.Unlock(cypher.Cypher()))
@@ -171,6 +169,7 @@ func TestLastPassMigrate_Post_SkippedCounters(t *testing.T) {
 		{"http://sn", "", "", "", "NoteType:Credit Card\nNumber:1234", "visa", "", "0"},
 		{"http://sn", "", "", "", "NoteType:Address\nCity:Springfield", "home", "", "0"},
 		{"http://sn", "", "", "", "NoteType:Bank Account\nRouting Number:123", "bank", "", "0"},
+		{"https://example.com", "shoenig", "s3cret!", "JBSWY3DPEHPK3PXP", "", "example", "Work", "0"},
 	})
 
 	sessionCookie := scache.Create(mocks.Nobody, 1*time.Minute)
@@ -185,7 +184,8 @@ func TestLastPassMigrate_Post_SkippedCounters(t *testing.T) {
 	must.StrContains(t, body, "1</strong> cards")
 	must.StrContains(t, body, "1</strong> identities")
 	must.StrContains(t, body, "1</strong> other secure notes")
-	must.StrContains(t, body, "0</strong> documents created")
+	must.StrContains(t, body, "1</strong> TOTP secrets")
+	must.StrContains(t, body, "1</strong> documents created")
 }
 
 func TestLastPassMigrate_Post_Malformed(t *testing.T) {

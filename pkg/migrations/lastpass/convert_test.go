@@ -27,7 +27,7 @@ func TestConvert_LoginFullMapping(t *testing.T) {
 
 	ee, skipped := Convert(rows)
 
-	must.Eq(t, &Skipped{}, skipped)
+	must.Eq(t, &Skipped{TOTP: 1}, skipped)
 	must.SliceLen(t, 1, ee.Folders)
 
 	folder := ee.Folders[0]
@@ -40,7 +40,7 @@ func TestConvert_LoginFullMapping(t *testing.T) {
 	must.Eq(t, []string{"shoenig"}, doc.Usernames)
 	must.Eq(t, []string{"s3cret!"}, doc.Passwords)
 	must.Eq(t, "remember the milk", doc.Note)
-	must.Eq(t, [][2]string{{"totp", "JBSWY3DPEHPK3PXP"}}, doc.Keyvals)
+	must.SliceLen(t, 0, doc.Keyvals)
 }
 
 func TestConvert_LoginMinimal(t *testing.T) {
