@@ -104,6 +104,14 @@ body > header > .nav-menu > .nav-menu-label {
   min-width: 0;
 }
 
+/* the session actions are grouped together, and sit closer to each other
+   than the identity chip does */
+.session .actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
 .session .logout {
   margin: 0;
 }
@@ -127,6 +135,16 @@ body > header > .nav-menu > .nav-menu-label {
   color: var(--primary-hover);
   background: var(--surface-raised);
   border-color: transparent;
+}
+
+/* the moderate action marks accounts belonging to the moderation cast */
+.session .moderate-link {
+  color: var(--text-muted);
+}
+
+.session .moderate-link:hover {
+  color: var(--text);
+  background: var(--surface-raised);
 }
 
 /* the log-in call to action carries the accent color */

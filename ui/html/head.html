@@ -18,9 +18,14 @@
   <div class="session">
     {{if .Session.Active}}
     <a class="username" href="/profile" title="Your profile">{{.Section.Profile.Username}}</a>
-    <form class="logout" method="post" action="/internal/logout" hx-post="/internal/logout" hx-swap="none">
-      <button class="nav-button" type="submit">logout</button>
-    </form>
+    <div class="actions">
+      {{if .Section.Profile.Moderator}}
+      <a class="nav-button moderate-link" href="/moderate" title="Moderation area">mod</a>
+      {{end}}
+      <form class="logout" method="post" action="/internal/logout" hx-post="/internal/logout" hx-swap="none">
+        <button class="nav-button" type="submit">logout</button>
+      </form>
+    </div>
     {{else}}
     <a class="nav-button login-link" href="/login">login</a>
     {{end}}

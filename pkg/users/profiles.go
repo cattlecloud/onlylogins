@@ -34,6 +34,17 @@ func (up *Profile) Active() bool {
 	return up != nil
 }
 
+// Moderator reports whether the profile belongs to the moderation cast; that
+// is, an administrator or a moderator.
+//
+// A nil profile is never a moderator.
+func (up *Profile) Moderator() bool {
+	if up == nil {
+		return false
+	}
+	return up.Standing.Moderator()
+}
+
 func (up *Profile) Identity() identity.UserIdentity {
 	if up == nil {
 		return Inactive
