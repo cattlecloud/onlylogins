@@ -331,6 +331,13 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:        ui.Load("migrate_lastpass.html"),
 	})
 
+	a.handleNormal(router, &onepasswordMigrateHTTP{
+		log:         ulog.New("http/migrate/1password"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("migrate_onepassword.html"),
+	})
+
 	a.handleNormal(router, &generateHTTP{
 		log:         ulog.New("http/tools/generate"),
 		store:       a.store,

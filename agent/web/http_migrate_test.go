@@ -78,3 +78,25 @@ func TestMigrate_ServeHTTP_ListsLastPass(t *testing.T) {
 	must.StrContains(t, body, "Migrate from LastPass")
 	must.StrContains(t, body, "LastPass")
 }
+
+func TestMigrate_ServeHTTP_Lists1Password(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	routes := mux.NewRouter()
+	routes.Handle("/tools/migrate", &migrateHTTP{
+		log:         ulog.New("test"),
+		environment: env,
+		store:       store,
+		html:        ui.Load("migrate.html"),
+	})
+
+	request := requestGet(t, "/tools/migrate", nil)
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	body := w.Body.String()
+	must.StrContains(t, body, `href="/tools/migrate/1password"`)
+	must.StrContains(t, body, "Migrate from 1Password")
+	must.StrContains(t, body, "1Password")
+}
