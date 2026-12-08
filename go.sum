@@ -4,8 +4,8 @@ cattlecloud.net/go/babycli v0.2.3 h1:1in/6M7p9NcPhrra383OnfiOGJN+8C/Aj+j1iX9g9CU
 cattlecloud.net/go/babycli v0.2.3/go.mod h1:3LABFGN1bV6T6LHSF9SnuFf3Xupb5lYwUf1vYd/oHJc=
 cattlecloud.net/go/forms v1.1.0 h1:ZTIyg4AMG9IY87tfNHmRnRgy8X4ZPiui1JYwNT3562s=
 cattlecloud.net/go/forms v1.1.0/go.mod h1:B8PMCKE7VtjbvirdXJpvxZIDdU8F/ybaKgNsOqZMkCw=
-cattlecloud.net/go/litesql v1.4.1 h1:B8VubfY/bQHPiSQa68X95wteiEpcugsH0mQ/VYm1l/o=
-cattlecloud.net/go/litesql v1.4.1/go.mod h1:5MO6OuBjNG64cPgYA45o9hYgC2ZZoboWrn/x28Rv2gQ=
+cattlecloud.net/go/litesql v1.4.2 h1:4craZvQfzx0ibRXH/y8IO9iFgS+jGeRrUSCPItZG6F4=
+cattlecloud.net/go/litesql v1.4.2/go.mod h1:FqtZyW5Uh/nXhRdgSKD+0xXOU+UDzDtyYar2iuYcSXw=
 cattlecloud.net/go/memc v1.0.0 h1:+uMngHSag3VOUYT/VmRRvEOYolHkwlOxYi7xEsVeR64=
 cattlecloud.net/go/memc v1.0.0/go.mod h1:d03ks0eDM2cuQjz6nmPWmhM7349ShBwp/3NkUl0iK2E=
 cattlecloud.net/go/scope v1.3.0 h1:mtcE3vo9aB0tQK60CKzxysNAXhfqsTfrc2R+yi9q+Wc=
