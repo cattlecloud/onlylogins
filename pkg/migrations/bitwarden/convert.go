@@ -13,10 +13,6 @@ import (
 // into a valid OnlyLogins folder label.
 const DefaultFolder = "Bitwarden"
 
-// totpKey is the key name used to store a login's TOTP secret as a key/value
-// pair, since OnlyLogins has no dedicated TOTP field.
-const totpKey = "totp"
-
 // Skipped counts the Bitwarden features that OnlyLogins does not support and
 // therefore were not migrated.
 type Skipped struct {
@@ -27,6 +23,7 @@ type Skipped struct {
 	Fido2           int
 	BooleanFields   int
 	LinkedFields    int
+	TOTP            int
 	Items           int
 	Folders         int
 }
@@ -34,7 +31,7 @@ type Skipped struct {
 // Total reports the number of skipped features across all categories.
 func (s *Skipped) Total() int {
 	return s.Cards + s.Identities + s.UnknownTypes + s.PasswordHistory +
-		s.Fido2 + s.BooleanFields + s.LinkedFields + s.Items + s.Folders
+		s.Fido2 + s.BooleanFields + s.LinkedFields + s.TOTP + s.Items + s.Folders
 }
 
 // Convert maps an unencrypted Bitwarden export into the OnlyLogins export
@@ -133,7 +130,7 @@ func convertLogin(item Item, skip *Skipped) *sitecontent.ExportDocument {
 			document.Passwords = append(document.Passwords, item.Login.Password)
 		}
 		if item.Login.TOTP != "" {
-			document.Keyvals = append(document.Keyvals, [2]string{totpKey, item.Login.TOTP})
+			skip.TOTP++
 		}
 		skip.Fido2 += len(item.Login.Fido2Credentials)
 	}

@@ -114,7 +114,6 @@ func TestBitwardenMigrate_Post_HappyPath(t *testing.T) {
 					URIs:     []bitwarden.URI{{URI: "https://github.com"}},
 					Username: "shoenig",
 					Password: "s3cret!",
-					TOTP:     "JBSWY3DPEHPK3PXP",
 				},
 			},
 		},
@@ -132,7 +131,7 @@ func TestBitwardenMigrate_Post_HappyPath(t *testing.T) {
 	must.StrContains(t, body, `class="panel summary success"`)
 	must.StrContains(t, body, "1</strong> folders created")
 	must.StrContains(t, body, "1</strong> documents created")
-	must.StrContains(t, body, "5</strong> values added")
+	must.StrContains(t, body, "4</strong> values added")
 	must.StrNotContains(t, body, "Some items were skipped.")
 
 	ctx, cancel := scope.TTL(testwait)
@@ -155,9 +154,7 @@ func TestBitwardenMigrate_Post_HappyPath(t *testing.T) {
 	must.SliceLen(t, 1, document.Passwords)
 	must.Eq(t, "s3cret!", document.Passwords[0].Unlock(cypher.Cypher()))
 
-	must.SliceLen(t, 1, document.Keyvals)
-	must.Eq(t, "totp", document.Keyvals[0].K.Unveil())
-	must.Eq(t, "JBSWY3DPEHPK3PXP", document.Keyvals[0].Unlock(cypher.Cypher()))
+	must.SliceLen(t, 0, document.Keyvals)
 
 	must.NotNil(t, document.Note)
 	must.Eq(t, "remember the milk", document.Note.Unlock(cypher.Cypher()))
@@ -178,6 +175,7 @@ func TestBitwardenMigrate_Post_SkippedCounters(t *testing.T) {
 				Login: &bitwarden.Login{
 					Username: "shoenig",
 					Password: "s3cret!",
+					TOTP:     "JBSWY3DPEHPK3PXP",
 					Fido2Credentials: []bitwarden.Fido2Credential{
 						{CredentialID: "a"},
 						{CredentialID: "b"},
@@ -213,6 +211,7 @@ func TestBitwardenMigrate_Post_SkippedCounters(t *testing.T) {
 	must.StrContains(t, body, "3</strong> password history entries")
 	must.StrContains(t, body, "1</strong> boolean fields")
 	must.StrContains(t, body, "1</strong> linked fields")
+	must.StrContains(t, body, "1</strong> TOTP secrets")
 
 	ctx, cancel := scope.TTL(testwait)
 	defer cancel()
