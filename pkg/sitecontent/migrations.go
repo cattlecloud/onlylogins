@@ -24,13 +24,13 @@ func Migrations() []Migration {
 	return []Migration{
 		{
 			Name:        "Bitwarden",
-			Description: "Migrate logins and secure notes from an unencrypted Bitwarden JSON export. Cards, identities, passkeys, and other unsupported features are skipped and reported.",
+			Description: "Migrate logins and secure notes from an unencrypted Bitwarden JSON export into OnlyLogins documents.",
 			Path:        "/tools/migrate/bitwarden",
 			Action:      "Migrate from Bitwarden",
 		},
 		{
 			Name:        "LastPass",
-			Description: "Migrate logins and secure notes from a LastPass CSV export. Cards, identities, and other structured notes are skipped and reported.",
+			Description: "Migrate logins and secure notes from a LastPass CSV export into OnlyLogins documents.",
 			Path:        "/tools/migrate/lastpass",
 			Action:      "Migrate from LastPass",
 		},

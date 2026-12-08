@@ -183,7 +183,7 @@ func (h *bitwardenMigrateHTTP) render(
 
 func (h *bitwardenMigrateHTTP) description() string {
 	const text = `
-	Migrate your Bitwarden vault into OnlyLogins from an unencrypted JSON
-	export, recreating logins and secure notes as documents.`
+	Migrate logins and secure notes from an unencrypted Bitwarden JSON export
+	into OnlyLogins.`
 	return format.PageDescription(text)
 }

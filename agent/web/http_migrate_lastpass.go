@@ -176,7 +176,6 @@ func (h *lastpassMigrateHTTP) render(
 
 func (h *lastpassMigrateHTTP) description() string {
 	const text = `
-	Migrate your LastPass vault into OnlyLogins from a CSV export, recreating
-	logins and secure notes as documents.`
+	Migrate logins and secure notes from a LastPass CSV export into OnlyLogins.`
 	return format.PageDescription(text)
 }
