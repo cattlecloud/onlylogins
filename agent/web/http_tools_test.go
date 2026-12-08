@@ -66,6 +66,8 @@ func TestTools_ServeHTTP_ListsExportTool(t *testing.T) {
 	must.StrContains(t, body, `Export a backup`)
 	must.StrContains(t, body, `href="/tools/import"`)
 	must.StrContains(t, body, `Import a backup`)
+	must.StrContains(t, body, `href="/tools/migrate"`)
+	must.StrContains(t, body, `Migrate your data`)
 	must.StrContains(t, body, `href="/tools/send"`)
 	must.StrContains(t, body, `Send a secret`)
 }

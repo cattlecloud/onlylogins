@@ -310,6 +310,20 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:        ui.Load("import.html"),
 	})
 
+	a.handleNormal(router, &migrateHTTP{
+		log:         ulog.New("http/migrate"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("migrate.html"),
+	})
+
+	a.handleNormal(router, &bitwardenMigrateHTTP{
+		log:         ulog.New("http/migrate/bitwarden"),
+		store:       a.store,
+		environment: a.environment,
+		html:        ui.Load("migrate_bitwarden.html"),
+	})
+
 	a.handleNormal(router, &generateHTTP{
 		log:         ulog.New("http/tools/generate"),
 		store:       a.store,
