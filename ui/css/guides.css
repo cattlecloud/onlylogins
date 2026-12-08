@@ -1,0 +1,220 @@
+/* Prose layout for the self-hosting guide pages. */
+
+.middle.guides,
+.middle.preparation,
+.middle.setup,
+.middle.operation {
+  width: 100%;
+  max-width: 68ch;
+  margin-inline: auto;
+}
+
+.middle.guides h1,
+.middle.preparation h1,
+.middle.setup h1,
+.middle.operation h1 {
+  margin: 0 0 2rem;
+  font-size: clamp(1.7rem, 3.5vw, 2.1rem);
+  letter-spacing: -0.015em;
+}
+
+.middle.guides .dateline,
+.middle.preparation .dateline,
+.middle.setup .dateline,
+.middle.operation .dateline {
+  margin: 0 0 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.middle.guides section,
+.middle.preparation section,
+.middle.setup section,
+.middle.operation section {
+  scroll-margin-top: 1.5rem;
+}
+
+.middle.guides section + section,
+.middle.preparation section + section,
+.middle.setup section + section,
+.middle.operation section + section {
+  margin-top: 2.5rem;
+}
+
+.middle.guides h2,
+.middle.preparation h2,
+.middle.setup h2,
+.middle.operation h2 {
+  margin: 2.25rem 0 0.9rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.middle.guides section:first-of-type > h2,
+.middle.preparation section:first-of-type > h2,
+.middle.setup section:first-of-type > h2,
+.middle.operation section:first-of-type > h2 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.middle.guides h3,
+.middle.preparation h3,
+.middle.setup h3,
+.middle.operation h3 {
+  margin: 1.75rem 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.middle.guides p,
+.middle.preparation p,
+.middle.setup p,
+.middle.operation p {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.middle.guides p:last-child,
+.middle.preparation p:last-child,
+.middle.setup p:last-child,
+.middle.operation p:last-child {
+  margin-bottom: 0;
+}
+
+.middle.guides ul,
+.middle.guides ol,
+.middle.preparation ul,
+.middle.preparation ol,
+.middle.setup ul,
+.middle.setup ol,
+.middle.operation ul,
+.middle.operation ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0 0 1.25rem;
+  padding-left: 1.35rem;
+}
+
+.middle.guides li,
+.middle.preparation li,
+.middle.setup li,
+.middle.operation li {
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.middle.guides li strong,
+.middle.preparation li strong,
+.middle.setup li strong,
+.middle.operation li strong {
+  color: var(--text);
+}
+
+.middle.guides code,
+.middle.preparation code,
+.middle.setup code,
+.middle.operation code {
+  padding: 0.12em 0.35em;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.88em;
+}
+
+/* Code, shell, and configuration blocks sit on a raised brown panel. */
+
+.middle.guides pre,
+.middle.preparation pre,
+.middle.setup pre,
+.middle.operation pre {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+/* Configuration comments recede so the settings themselves stand out. */
+
+.middle.guides pre .comment,
+.middle.preparation pre .comment,
+.middle.setup pre .comment,
+.middle.operation pre .comment {
+  color: var(--text-muted);
+}
+
+/* Reference tables, such as the PCR index. */
+
+.middle.guides table,
+.middle.preparation table,
+.middle.setup table,
+.middle.operation table {
+  width: 100%;
+  margin: 0 0 1.25rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.middle.guides table > thead > tr > th,
+.middle.preparation table > thead > tr > th,
+.middle.setup table > thead > tr > th,
+.middle.operation table > thead > tr > th {
+  padding: 0.5rem 0.65rem;
+  color: var(--text);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-strong);
+  font-weight: 650;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.middle.guides table > tbody > tr > td,
+.middle.preparation table > tbody > tr > td,
+.middle.setup table > tbody > tr > td,
+.middle.operation table > tbody > tr > td {
+  padding: 0.5rem 0.65rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.middle.guides table > tbody > tr > td:first-child,
+.middle.preparation table > tbody > tr > td:first-child,
+.middle.setup table > tbody > tr > td:first-child,
+.middle.operation table > tbody > tr > td:first-child {
+  color: var(--text);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.middle.guides blockquote,
+.middle.preparation blockquote,
+.middle.setup blockquote,
+.middle.operation blockquote {
+  margin: 1.5rem 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 2px solid var(--border-strong);
+}
+
+.middle.guides hr,
+.middle.preparation hr,
+.middle.setup hr,
+.middle.operation hr {
+  margin: 2rem 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}

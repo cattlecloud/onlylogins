@@ -62,7 +62,7 @@ func (h *sitemapAPI) get(ctx scope.C, w http.ResponseWriter, _ *http.Request) er
 }
 
 func (h *sitemapAPI) create(_ scope.C) (sitemaps.Site, error) {
-	const basics = 12
+	const basics = 15
 	today := sitemaps.DayFrom(time.Now())
 	origin := sitemaps.CalendarDay{Year: 2026, Month: 12, Day: 3}
 	urls := make(sitemaps.Site, 0, basics)
@@ -152,6 +152,34 @@ func (h *sitemapAPI) create(_ scope.C) (sitemaps.Site, error) {
 
 	urls = append(urls, &sitemaps.URL{
 		Location:  h.url("/help"),
+		Modified:  origin,
+		Frequency: sitemaps.Yearly,
+		Priority:  sitemaps.Low,
+	})
+
+	urls = append(urls, &sitemaps.URL{
+		Location:  h.url("/guides"),
+		Modified:  origin,
+		Frequency: sitemaps.Yearly,
+		Priority:  sitemaps.Low,
+	})
+
+	urls = append(urls, &sitemaps.URL{
+		Location:  h.url("/guides/preparation"),
+		Modified:  origin,
+		Frequency: sitemaps.Yearly,
+		Priority:  sitemaps.Low,
+	})
+
+	urls = append(urls, &sitemaps.URL{
+		Location:  h.url("/guides/setup"),
+		Modified:  origin,
+		Frequency: sitemaps.Yearly,
+		Priority:  sitemaps.Low,
+	})
+
+	urls = append(urls, &sitemaps.URL{
+		Location:  h.url("/guides/operation"),
 		Modified:  origin,
 		Frequency: sitemaps.Yearly,
 		Priority:  sitemaps.Low,
