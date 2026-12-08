@@ -27,10 +27,12 @@
       The use of a Trusted Platform Module (TPM) is mandatory. This hardware
       chip is used to create an encrypted JSON file containing a global
       passphrase. The key derived from this passphrase is
-      <strong>not</strong> used to encrypt user data or shared Vault data.
-      Instead, it is used to encrypt data being sent using the <i>Send</i>
-      feature, and to escrow vault keys when inviting another user to join a
-      Vault. The TPM can provide protection against a stolen hard drive,
+      <strong>not</strong> used to encrypt user data or the contents of a
+      shared Vault. Instead, it is used to encrypt secrets sent using the
+      <i>Send</i> feature, and to temporarily wrap a Vault's key when inviting
+      a member. Because it escrows Vault keys, this key can unlock a Vault on
+      the server even though it never encrypts Vault contents directly. The TPM
+      can provide protection against a stolen hard drive,
       compromised system firmware, and a modified operating system. The level
       of security depends on the PCR set prescribed at seal time, discussed in
       the <a href="/guides/setup">setup guide</a>.
