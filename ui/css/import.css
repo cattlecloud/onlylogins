@@ -112,6 +112,20 @@
   line-height: 1.6;
 }
 
+.middle.import > .panel p {
+  max-width: 62ch;
+  margin: 0 0 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.middle.import > .panel ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
 .middle.import > .action {
   display: flex;
   flex-direction: column;
