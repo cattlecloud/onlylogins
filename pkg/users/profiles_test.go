@@ -98,3 +98,36 @@ func TestProfile_Identity(t *testing.T) {
 		must.Eq(t, Inactive, p.Identity())
 	})
 }
+
+func TestProfile_Moderator(t *testing.T) {
+	t.Parallel()
+
+	t.Run("admin", func(t *testing.T) {
+		p := &Profile{
+			ID:       2,
+			Standing: Admin,
+		}
+		must.True(t, p.Moderator())
+	})
+
+	t.Run("moderator", func(t *testing.T) {
+		p := &Profile{
+			ID:       3,
+			Standing: Moderator,
+		}
+		must.True(t, p.Moderator())
+	})
+
+	t.Run("normal", func(t *testing.T) {
+		p := &Profile{
+			ID:       4,
+			Standing: Normal,
+		}
+		must.False(t, p.Moderator())
+	})
+
+	t.Run("nil", func(t *testing.T) {
+		p := (*Profile)(nil)
+		must.False(t, p.Moderator())
+	})
+}

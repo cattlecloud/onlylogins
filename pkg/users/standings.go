@@ -29,3 +29,13 @@ func (s Standing) String() string {
 		panic("users: not a standing")
 	}
 }
+
+// Moderator reports whether the standing corresponds with Admin or Moderator.
+func (s Standing) Moderator() bool {
+	switch s {
+	case Admin, Moderator:
+		return true
+	default:
+		return false
+	}
+}
