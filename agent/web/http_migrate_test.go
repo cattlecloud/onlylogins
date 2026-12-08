@@ -56,3 +56,25 @@ func TestMigrate_ServeHTTP_ListsBitwarden(t *testing.T) {
 	must.StrContains(t, body, "Migrate from Bitwarden")
 	must.StrContains(t, body, "Bitwarden")
 }
+
+func TestMigrate_ServeHTTP_ListsLastPass(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	routes := mux.NewRouter()
+	routes.Handle("/tools/migrate", &migrateHTTP{
+		log:         ulog.New("test"),
+		environment: env,
+		store:       store,
+		html:        ui.Load("migrate.html"),
+	})
+
+	request := requestGet(t, "/tools/migrate", nil)
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+
+	body := w.Body.String()
+	must.StrContains(t, body, `href="/tools/migrate/lastpass"`)
+	must.StrContains(t, body, "Migrate from LastPass")
+	must.StrContains(t, body, "LastPass")
+}

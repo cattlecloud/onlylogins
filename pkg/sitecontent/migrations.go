@@ -28,5 +28,11 @@ func Migrations() []Migration {
 			Path:        "/tools/migrate/bitwarden",
 			Action:      "Migrate from Bitwarden",
 		},
+		{
+			Name:        "LastPass",
+			Description: "Migrate logins and secure notes from a LastPass CSV export. Cards, identities, and other structured notes are skipped and reported.",
+			Path:        "/tools/migrate/lastpass",
+			Action:      "Migrate from LastPass",
+		},
 	}
 }
