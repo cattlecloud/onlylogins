@@ -34,5 +34,11 @@ func Migrations() []Migration {
 			Path:        "/tools/migrate/lastpass",
 			Action:      "Migrate from LastPass",
 		},
+		{
+			Name:        "1Password",
+			Description: "Migrate logins, secure notes, and passwords from a 1Password 1PUX export into OnlyLogins documents.",
+			Path:        "/tools/migrate/1password",
+			Action:      "Migrate from 1Password",
+		},
 	}
 }
