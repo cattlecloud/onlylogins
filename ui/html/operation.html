@@ -309,7 +309,7 @@ systemctl restart onlylogins</pre>
       creating a fresh sealed configuration based on the new TPM PCR values.
     </p>
     <pre>onlylogins tpm devices
-onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed &lt;&lt;&lt; "xxx"
+onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed &lt;&lt;&lt; "&lt;uuid4&gt;"
 onlylogins tpm verify --device /dev/tpmrm0 --input /etc/onlylogins/sealed
 systemctl restart onlylogins</pre>
 
@@ -531,9 +531,9 @@ systemctl restart onlylogins</pre>
 
     <h3>Users cannot find their data</h3>
     <p>
-      Vault data is encrypted under a key derived from the user's passphrase. If
-      a user changed their passphrase, their existing browser cookies no longer
-      decrypt anything and they must log in again.
+      Vault data is encrypted under a per-Vault key, which is wrapped with a key
+      derived from the user's passphrase. Changing the passphrase ends the
+      current session and clears its cookies, so the user must log in again.
     </p>
   </section>
 </div>

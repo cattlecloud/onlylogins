@@ -90,13 +90,20 @@ chmod 0700 /var/lib/onlylogins /mnt/snapshots</pre>
       The passphrase must be in <code>uuid4</code> format.
     </p>
     <pre>onlylogins tpm devices
-onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed &lt;&lt;&lt; "xxx"
+onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed &lt;&lt;&lt; "&lt;uuid4&gt;"
 onlylogins tpm verify --device /dev/tpmrm0 --input /etc/onlylogins/sealed</pre>
     <p>
       These commands talk to the TPM device, so run them as <code>root</code> or
       as a user belonging to the TPM group, usually <code>tss</code>. Note that
       interactions with the TPM may take several seconds.
     </p>
+    <p>
+      The agent unseals the passphrase from the TPM at every startup, so the
+      service user also needs access to the TPM device. On most distributions
+      the device is owned by the <code>tss</code> group, so add the service
+      user to it.
+    </p>
+    <pre>usermod -aG tss onlylogins</pre>
 
     <h3>Write the configuration</h3>
     <p>
@@ -134,7 +141,7 @@ User=onlylogins
 Group=onlylogins
 SupplementaryGroups=memcache
 
-ReadWritePaths=/var/lib/onlylogins
+ReadWritePaths=/var/lib/onlylogins /mnt/snapshots
 PrivateTmp=yes
 NoNewPrivileges=true
 ProtectSystem=strict
