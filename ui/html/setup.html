@@ -134,22 +134,33 @@ Wants=network-online.target
 
 [Service]
 ExecStart=/opt/bin/onlylogins agent --config /etc/onlylogins/config.toml
-Type=simple
-Restart=always
-RestartSec=5
+Type=exec
+Restart=on-failure
+RestartSec=5s
 User=onlylogins
 Group=onlylogins
 SupplementaryGroups=memcache
 
-ReadWritePaths=/var/lib/onlylogins /mnt/snapshots
-PrivateTmp=yes
+StateDirectory=onlylogins
+RuntimeDirectory=onlylogins
+
+ReadWritePaths=/mnt/snapshots
+UMask=0077
+PrivateTmp=true
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
+ProtectKernelLogs=true
 ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
 LockPersonality=true
+MemoryDenyWriteExecute=true
 
 Environment="ULOG_NOTIMESTAMP=true"
 

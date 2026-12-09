@@ -1,0 +1,49 @@
+# Copyright (c) 2026 Cattle Cloud LLC
+# SPDX-License-Identifier: AGPL-3.0
+
+# OnlyLogins Debian package definition (via nfpm).
+#
+# Build with the 'debian' Justfile target or trigger the build.yaml
+# CI workflow for official releases.
+
+name: onlylogins
+arch: amd64
+platform: linux
+version: ${VERSION}
+version_schema: none
+section: web
+priority: optional
+maintainer: Cattle Cloud LLC <seth@cattlecloud.net>
+description: |
+  Self-hosted password manager
+  OnlyLogins is a free and open source password manager
+  SaaS for website account logins and other credentials
+  you need. Easy to self-host in your homelab.
+
+vendor: Cattle Cloud LLC
+homepage: https://onlylogins.net
+license: AGPL-3.0
+
+depends:
+  - memcached
+  - tpm-udev
+  - adduser
+  - debconf
+
+contents:
+  - src: .bin/onlylogins
+    dst: /usr/bin/onlylogins
+  - src: packaging/config.toml
+    dst: /etc/onlylogins/config.toml
+    type: config|noreplace
+  - src: packaging/onlylogins.service
+    dst: /lib/systemd/system/onlylogins.service
+
+scripts:
+  postinstall: packaging/postinst.sh
+  preremove: packaging/prerm.sh
+
+deb:
+  scripts:
+    templates: packaging/templates
+    config: packaging/config.sh

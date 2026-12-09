@@ -1,0 +1,84 @@
+#!/bin/sh
+#
+# Copyright (c) 2026 Cattle Cloud LLC
+# SPDX-License-Identifier: AGPL-3.0
+#
+# This script configures the onlylogins service user and sets the global vault
+# passphrase, sealing it to the TPM device on the host.
+
+set -e
+
+. /usr/share/debconf/confmodule
+
+case "$1" in
+    configure)
+        # Create the dedicated onlylogins service user, once.
+        if ! getent passwd onlylogins >/dev/null 2>&1; then
+            adduser --system --group --no-create-home \
+                --home /var/lib/onlylogins \
+                --shell /usr/sbin/nologin onlylogins
+        fi
+
+        # Grant TPM access via the tss group, provided by the tpm-udev package.
+        if getent group tss >/dev/null 2>&1 && \
+                ! id -nG onlylogins 2>/dev/null | grep -qw tss; then
+            usermod -aG tss onlylogins
+        fi
+
+        # Ensure the state directory exists and is owned by the service user.
+        install -d -o onlylogins -g onlylogins -m 0700 /var/lib/onlylogins
+
+        # Collect the global vault passphrase. It was normally already asked
+        # during dpkg-preconfigure; prompt now if it was not.
+        db_get onlylogins/vault-passphrase || true
+        passphrase="$RET"
+
+        if [ -z "$passphrase" ]; then
+            db_input high onlylogins/vault-passphrase || true
+            db_go || true
+            db_get onlylogins/vault-passphrase || true
+            passphrase="$RET"
+        fi
+
+        if [ -n "$passphrase" ]; then
+            if /usr/bin/onlylogins tpm devices | grep -q '/dev/tpmrm0'; then
+                if printf '%s' "$passphrase" | /usr/bin/onlylogins tpm seal \
+                        --device /dev/tpmrm0 \
+                        --output /etc/onlylogins/sealed; then
+                    chown onlylogins:onlylogins /etc/onlylogins/sealed
+                    chmod 0600 /etc/onlylogins/sealed
+                    echo "onlylogins: vault passphrase sealed to TPM."
+                else
+                    echo "onlylogins: WARNING: unable to seal the vault passphrase to the TPM." >&2
+                    echo "onlylogins: the agent will not start until you seal it manually:" >&2
+                    echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
+                fi
+            else
+                echo "onlylogins: expected TPM device /dev/tpmrm0 not found." >&2
+                echo "onlylogins: the agent will not start until you seal it manually:" >&2
+                echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
+            fi
+        else
+            echo "onlylogins: no vault passphrase provided; skipping TPM seal." >&2
+            echo "onlylogins: seal it manually before starting the service:" >&2
+            echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
+        fi
+
+        # Do not retain the passphrase in the debconf database.
+        db_reset onlylogins/vault-passphrase || true
+
+        # Enable, but do not force-start, the service.
+        deb-systemd-invoke enable onlylogins.service || true
+    ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+        exit 0
+    ;;
+
+    *)
+        echo "postinst called with unknown argument \`$1'" >&2
+        exit 1
+    ;;
+esac
+
+exit 0

@@ -1,0 +1,9 @@
+Template: onlylogins/vault-passphrase
+Type: password
+Description: Global vault passphrase
+ Please enter the global vault passphrase to be sealed to this server's
+ TPM. It must be in UUIDv4 format: 36 lowercase hexadecimal digits and
+ hyphens.
+ .
+ This vault passphrase is used for temporarily encrypting data. Store
+ a paper copy in a secure location, as it cannot be recovered if lost.

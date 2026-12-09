@@ -1,0 +1,59 @@
+# onlylogins initial configuration
+#
+# This file was installed by the Debian package.
+#
+# Use this configuration as a reasonable starting point for a production
+# deployment of the OnlyLogins password manager service. During installation
+# the package prompts for the global vault passphrase and seals it to the TPM
+# at the path given in [vault].sealed below.
+#
+# Before starting the service you should set [runtime].domain and
+# [http].advertise to your specific domain. The [memcache] block connects to the
+# memcached package shipped with Ubuntu, listening on 127.0.0.1:11211.
+#
+# You should configure a reverse proxy such as Caddy or Nginx to connect to
+# this service at the [http].address and [http].port.
+
+[runtime]
+environment = "production"
+domain      = "onlylogins.example.com"
+
+[users]
+admins      = [2]
+
+[http]
+address   = "localhost"
+port      = 3000
+advertise = "https://onlylogins.example.com"
+
+[database]
+path      = "/var/lib/onlylogins/onlylogins.database"
+snapshots = "/var/lib/onlylogins/snapshots"
+
+[memcache]
+instances        = ["127.0.0.1:11211"]
+dial-timeout     = "250ms"
+default-ttl      = "10m"
+idle-connections = 1
+
+[vault]
+sealed = "/etc/onlylogins/sealed"
+device = "/dev/tpmrm0"
+
+[crons.db-snapshots]
+schedule = "0 2 * * *"
+
+[crons.db-daily]
+schedule = "0 3 * * *"
+
+[crons.db-weekly]
+schedule = "0 4 * * 0"
+
+[crons.db-monthly]
+schedule = "0 5 1 * *"
+
+[crons.sync-subscriptions]
+schedule = "0 3 * * *"
+
+[crons.stripe-events]
+schedule = "15 * * * *"
