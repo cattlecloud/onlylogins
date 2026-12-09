@@ -261,7 +261,7 @@ device = "/dev/tpmrm0"
 ### Self-Hosting
 
 New versions of OnlyLogins are made available on the [releases](https://github.com/cattlecloud/onlylogins/releases)
-page. Both an executable binary and a Debian package (`.deb`) are distributed for
+page. Both an executable binary and a APT package (`.deb`) are distributed for
 Linux on AMD64; the `.deb` targets Ubuntu 26.04 LTS. See the development
 section above for instructions on compiling custom versions. Use the
 [hack/dev.toml](https://github.com/cattlecloud/onlylogins/blob/main/hack/dev.toml)
@@ -269,9 +269,9 @@ as a reference for setting up configuration. Before you host on an
 ARM64 instance, note that the [argon2](https://cs.opensource.google/go/x/crypto/+/refs/tags/v0.59.0:argon2/)
 crypto package is optimized only for AMD64.
 
-#### Installing from Debian Package
+#### Installing from APT Package
 
-The Debian package simplifies self-hosted installations on Ubuntu servers. Note
+The APT package simplifies self-hosted installations on Ubuntu servers. Note
 that it specifically targets Ubuntu 26.04; other systems may have different
 dependency requirements.
 
@@ -322,7 +322,7 @@ repository, so the filename does not need to match the release asset. The
 command succeeds when the binary matches an attestation produced from this
 repository.
 
-The Debian package is attested the same way; pass its path to the same
+The APT package is attested the same way; pass its path to the same
 command:
 
 ```shell
@@ -398,7 +398,7 @@ Note: run the agent as a dedicated service user that belongs to the `tss` group.
 nodes (`/dev/tpm0` and `/dev/tpmrm0`) are owned by the `tss` group, which the
 agent needs to unseal the cypher passphrase.
 
-When installing from the Debian package this is handled automatically. The
+When installing from the APT package this is handled automatically. The
 package depends on `tpm-udev` (which provides the `tss` group) and adds the
 `onlylogins` service user to it. For manual installs:
 

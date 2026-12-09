@@ -1,6 +1,6 @@
 # onlylogins initial configuration
 #
-# This file was installed by the Debian package.
+# This file was installed by the APT package.
 #
 # Use this configuration as a reasonable starting point for a production
 # deployment of the OnlyLogins password manager service. During installation
