@@ -106,5 +106,5 @@ debian tag: (compile tag)
     set -euo pipefail
     version="${1#v}"
     VERSION="$version" go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0 package \
-      --config nfpm.yaml --packager deb \
+      --config packaging/nfpm.yaml --packager deb \
       --target ".bin/onlylogins_${version}_amd64.deb"
