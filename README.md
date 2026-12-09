@@ -261,12 +261,48 @@ device = "/dev/tpmrm0"
 ### Self-Hosting
 
 New versions of OnlyLogins are made available on the [releases](https://github.com/cattlecloud/onlylogins/releases)
-page. At the moment pre-compiled binaries are distributed only for
-Linux on AMD64. See the development section above for instructions on
-compiling custom versions. Use the [hack/dev.toml](https://github.com/cattlecloud/onlylogins/blob/main/hack/dev.toml)
+page. Both an executable binary and a Debian package (`.deb`) are distributed for
+Linux on AMD64; the `.deb` targets Ubuntu 26.04 LTS. See the development
+section above for instructions on compiling custom versions. Use the
+[hack/dev.toml](https://github.com/cattlecloud/onlylogins/blob/main/hack/dev.toml)
 as a reference for setting up configuration. Before you host on an
 ARM64 instance, note that the [argon2](https://cs.opensource.google/go/x/crypto/+/refs/tags/v0.59.0:argon2/)
 crypto package is optimized only for AMD64.
+
+#### Installing from Debian Package
+
+The Debian package simplifies self-hosted installations on Ubuntu servers. Note
+that it specifically targets Ubuntu 26.04; other systems may have different
+dependency requirements.
+
+```shell
+apt install ./onlylogins_X.Y.Z_amd64.deb
+```
+
+The installation process will prompt for a global vault passphrase, which must
+be in UUIDv4 format. The key is sealed to the server's TPM and produces the
+encryption file at `/etc/onlylogins/sealed`. Keep a paper copy this passphrase
+so that you can do a TPM re-seal procedure to recreate that encrypted file
+in the event of BIOS or firmware upgrades. If the server does not have a TPM,
+the package installs, but the agent will not start until you configure the
+passphrase manually. See [TPM Operations](#tpm-operations).
+
+The package installs the `onlylogins` binary at `/usr/bin/onlylogins`, creates
+a dedicated `onlylogins` service user and adds it to the `tss` group, depends
+on the `memcached` package that ships with Ubuntu (connected over
+`127.0.0.1:11211`), and installs a `onlylogins.service` systemd unit.
+
+Before starting the service, edit `/etc/onlylogins/config.toml` and set the
+`[runtime].domain` and `[http].advertise` values to your public domain. Adjust
+any other configuration as needed.
+
+You will need to install and configure a reverse proxy of your choice, ideally
+one that automatically manages TLS certificates, such as
+[Caddy](https://caddyserver.com).
+
+```shell
+systemctl enable --now onlylogins
+```
 
 #### Verifying a Release
 
@@ -285,6 +321,13 @@ gh attestation verify --repo cattlecloud/onlylogins ./onlylogins
 repository, so the filename does not need to match the release asset. The
 command succeeds when the binary matches an attestation produced from this
 repository.
+
+The Debian package is attested the same way; pass its path to the same
+command:
+
+```shell
+gh attestation verify --repo cattlecloud/onlylogins ./onlylogins_X.Y.Z_amd64.deb
+```
 
 #### Running
 
@@ -354,6 +397,10 @@ Note: run the agent as a dedicated service user that belongs to the `tss` group.
 `tss` stands for "tpm software stack". On a typical Linux host the TPM device
 nodes (`/dev/tpm0` and `/dev/tpmrm0`) are owned by the `tss` group, which the
 agent needs to unseal the cypher passphrase.
+
+When installing from the Debian package this is handled automatically. The
+package depends on `tpm-udev` (which provides the `tss` group) and adds the
+`onlylogins` service user to it. For manual installs:
 
 ```shell
 # create an onlylogins service user

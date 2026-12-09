@@ -1,0 +1,36 @@
+[Unit]
+Description=OnlyLogins password manager
+Documentation=https://onlylogins.net/guides
+After=network.target memcached.service
+Wants=memcached.service
+
+[Service]
+Type=exec
+User=onlylogins
+Group=onlylogins
+ExecStart=/usr/bin/onlylogins agent -c /etc/onlylogins/config.toml
+Restart=on-failure
+RestartSec=5s
+
+StateDirectory=onlylogins
+RuntimeDirectory=onlylogins
+
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

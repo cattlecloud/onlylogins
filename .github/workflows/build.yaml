@@ -25,18 +25,28 @@ jobs:
         run: |
           uname -a
           just sysinfo
-      - name: Build Artifact
+      - name: Set Version
+        id: version
         run: |
-          just compile "${{ github.event.inputs.tag }}"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.event.inputs.tag }}
+      - name: Build Debian Package
+        run: |
+          just debian "${{ github.event.inputs.tag }}"
       - name: Attest Build Provenance
         uses: actions/attest@v4.2.2
         with:
-          subject-path: '.bin/onlylogins'
+          subject-path: |
+            .bin/onlylogins
+            .bin/onlylogins_${{ steps.version.outputs.version }}_amd64.deb
       - uses: actions/upload-artifact@v7
         with:
           name: "onlylogins"
-          path: ".bin/onlylogins"
-          retention-days: 4
+          path: |
+            .bin/onlylogins
+            .bin/onlylogins_${{ steps.version.outputs.version }}_amd64.deb
+          retention-days: 3
           compression-level: 9
           if-no-files-found: error
           overwrite: true
@@ -45,6 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ github.event.inputs.tag }}" \
-            .bin/onlylogins \
+            ".bin/onlylogins" \
+            ".bin/onlylogins_${{ steps.version.outputs.version }}_amd64.deb" \
             --title "${{ github.event.inputs.tag }}" \
             --generate-notes
