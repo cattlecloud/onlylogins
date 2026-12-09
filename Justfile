@@ -99,7 +99,7 @@ deploy host:
 artifact tag:
     gh workflow run build.yaml -f tag={{tag}}
 
-# build the debian package locally from a version tag (e.g. v1.1.0)
+# build the debian package locally
 [group('deploy')]
 debian tag: (compile tag)
     #!/bin/sh -eu
