@@ -102,9 +102,8 @@ artifact tag:
 # build the debian package locally from a version tag (e.g. v1.1.0)
 [group('deploy')]
 debian tag: (compile tag)
-    #!/usr/bin/env bash
-    set -euo pipefail
-    version="${1#v}"
+    #!/bin/sh -eu
+    version="{{ trim_start_match(tag, "v") }}"
     VERSION="$version" go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0 package \
       --config packaging/nfpm.yaml --packager deb \
       --target ".bin/onlylogins_${version}_amd64.deb"
