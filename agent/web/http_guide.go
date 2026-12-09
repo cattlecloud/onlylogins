@@ -110,7 +110,7 @@ func (h *guideHTTP) description(name string) string {
 	case "setup":
 		return format.PageDescription("Install and configure your own self-hosted OnlyLogins instance.")
 	case "ubuntu":
-		return format.PageDescription("Install and configure OnlyLogins on Ubuntu using the Debian package.")
+		return format.PageDescription("Install and configure OnlyLogins on Ubuntu using the APT package.")
 	case "operation":
 		return format.PageDescription("Run and maintain your own self-hosted OnlyLogins instance.")
 	default:
