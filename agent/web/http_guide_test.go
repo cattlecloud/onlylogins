@@ -34,6 +34,7 @@ func TestGuide_ServeHTTP(t *testing.T) {
 		guides: map[string]*template.Template{
 			"preparation": ui.Load("preparation.html"),
 			"setup":       ui.Load("setup.html"),
+			"ubuntu":      ui.Load("ubuntu.html"),
 			"operation":   ui.Load("operation.html"),
 		},
 	})
@@ -50,6 +51,13 @@ func TestGuide_ServeHTTP(t *testing.T) {
 		w := httptest.NewRecorder()
 		routes.ServeHTTP(w, request)
 		must.StrContains(t, w.Body.String(), `<div class="middle setup">`)
+	})
+
+	t.Run("ubuntu", func(t *testing.T) {
+		request := requestGet(t, "/guides/ubuntu", nil)
+		w := httptest.NewRecorder()
+		routes.ServeHTTP(w, request)
+		must.StrContains(t, w.Body.String(), `<div class="middle ubuntu">`)
 	})
 
 	t.Run("operation", func(t *testing.T) {

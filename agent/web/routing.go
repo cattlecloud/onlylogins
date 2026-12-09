@@ -276,6 +276,7 @@ func (a *Application) createRoutes(router *mux.Router) {
 		guides: map[string]*template.Template{
 			"preparation": ui.Load("preparation.html"),
 			"setup":       ui.Load("setup.html"),
+			"ubuntu":      ui.Load("ubuntu.html"),
 			"operation":   ui.Load("operation.html"),
 		},
 	})

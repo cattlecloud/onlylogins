@@ -3,6 +3,7 @@
 .middle.guides,
 .middle.preparation,
 .middle.setup,
+.middle.ubuntu,
 .middle.operation {
   width: 100%;
   max-width: 68ch;
@@ -12,6 +13,7 @@
 .middle.guides h1,
 .middle.preparation h1,
 .middle.setup h1,
+.middle.ubuntu h1,
 .middle.operation h1 {
   margin: 0 0 2rem;
   font-size: clamp(1.7rem, 3.5vw, 2.1rem);
@@ -21,6 +23,7 @@
 .middle.guides .dateline,
 .middle.preparation .dateline,
 .middle.setup .dateline,
+.middle.ubuntu .dateline,
 .middle.operation .dateline {
   margin: 0 0 1.5rem;
   color: var(--text-muted);
@@ -30,6 +33,7 @@
 .middle.guides section,
 .middle.preparation section,
 .middle.setup section,
+.middle.ubuntu section,
 .middle.operation section {
   scroll-margin-top: 1.5rem;
 }
@@ -37,6 +41,7 @@
 .middle.guides section + section,
 .middle.preparation section + section,
 .middle.setup section + section,
+.middle.ubuntu section + section,
 .middle.operation section + section {
   margin-top: 2.5rem;
 }
@@ -44,6 +49,7 @@
 .middle.guides h2,
 .middle.preparation h2,
 .middle.setup h2,
+.middle.ubuntu h2,
 .middle.operation h2 {
   margin: 2.25rem 0 0.9rem;
   padding-top: 1.5rem;
@@ -56,6 +62,7 @@
 .middle.guides section:first-of-type > h2,
 .middle.preparation section:first-of-type > h2,
 .middle.setup section:first-of-type > h2,
+.middle.ubuntu section:first-of-type > h2,
 .middle.operation section:first-of-type > h2 {
   margin-top: 0;
   padding-top: 0;
@@ -65,6 +72,7 @@
 .middle.guides h3,
 .middle.preparation h3,
 .middle.setup h3,
+.middle.ubuntu h3,
 .middle.operation h3 {
   margin: 1.75rem 0 0.6rem;
   font-size: 1rem;
@@ -74,6 +82,7 @@
 .middle.guides p,
 .middle.preparation p,
 .middle.setup p,
+.middle.ubuntu p,
 .middle.operation p {
   margin: 0 0 1rem;
   color: var(--text-muted);
@@ -83,6 +92,7 @@
 .middle.guides p:last-child,
 .middle.preparation p:last-child,
 .middle.setup p:last-child,
+.middle.ubuntu p:last-child,
 .middle.operation p:last-child {
   margin-bottom: 0;
 }
@@ -93,6 +103,8 @@
 .middle.preparation ol,
 .middle.setup ul,
 .middle.setup ol,
+.middle.ubuntu ul,
+.middle.ubuntu ol,
 .middle.operation ul,
 .middle.operation ol {
   display: flex;
@@ -105,14 +117,23 @@
 .middle.guides li,
 .middle.preparation li,
 .middle.setup li,
+.middle.ubuntu li,
 .middle.operation li {
   color: var(--text-muted);
   line-height: 1.65;
 }
 
+.middle.guides ul ul {
+  display: block;
+  list-style: disc;
+  margin: 0.55rem 0 0;
+  padding-left: 1.35rem;
+}
+
 .middle.guides li strong,
 .middle.preparation li strong,
 .middle.setup li strong,
+.middle.ubuntu li strong,
 .middle.operation li strong {
   color: var(--text);
 }
@@ -120,6 +141,7 @@
 .middle.guides code,
 .middle.preparation code,
 .middle.setup code,
+.middle.ubuntu code,
 .middle.operation code {
   padding: 0.12em 0.35em;
   color: var(--text);
@@ -134,6 +156,7 @@
 .middle.guides pre,
 .middle.preparation pre,
 .middle.setup pre,
+.middle.ubuntu pre,
 .middle.operation pre {
   margin: 0 0 1.25rem;
   padding: 1rem 1.1rem;
@@ -152,6 +175,7 @@
 .middle.guides pre .comment,
 .middle.preparation pre .comment,
 .middle.setup pre .comment,
+.middle.ubuntu pre .comment,
 .middle.operation pre .comment {
   color: var(--text-muted);
 }
@@ -161,6 +185,7 @@
 .middle.guides table,
 .middle.preparation table,
 .middle.setup table,
+.middle.ubuntu table,
 .middle.operation table {
   width: 100%;
   margin: 0 0 1.25rem;
@@ -172,6 +197,7 @@
 .middle.guides table > thead > tr > th,
 .middle.preparation table > thead > tr > th,
 .middle.setup table > thead > tr > th,
+.middle.ubuntu table > thead > tr > th,
 .middle.operation table > thead > tr > th {
   padding: 0.5rem 0.65rem;
   color: var(--text);
@@ -185,6 +211,7 @@
 .middle.guides table > tbody > tr > td,
 .middle.preparation table > tbody > tr > td,
 .middle.setup table > tbody > tr > td,
+.middle.ubuntu table > tbody > tr > td,
 .middle.operation table > tbody > tr > td {
   padding: 0.5rem 0.65rem;
   color: var(--text-muted);
@@ -195,6 +222,7 @@
 .middle.guides table > tbody > tr > td:first-child,
 .middle.preparation table > tbody > tr > td:first-child,
 .middle.setup table > tbody > tr > td:first-child,
+.middle.ubuntu table > tbody > tr > td:first-child,
 .middle.operation table > tbody > tr > td:first-child {
   color: var(--text);
   font-family: var(--font-mono);
@@ -204,6 +232,7 @@
 .middle.guides blockquote,
 .middle.preparation blockquote,
 .middle.setup blockquote,
+.middle.ubuntu blockquote,
 .middle.operation blockquote {
   margin: 1.5rem 0;
   padding: 0.25rem 0 0.25rem 1rem;
@@ -213,6 +242,7 @@
 .middle.guides hr,
 .middle.preparation hr,
 .middle.setup hr,
+.middle.ubuntu hr,
 .middle.operation hr {
   margin: 2rem 0;
   border: none;

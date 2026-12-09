@@ -179,6 +179,13 @@ func (h *sitemapAPI) create(_ scope.C) (sitemaps.Site, error) {
 	})
 
 	urls = append(urls, &sitemaps.URL{
+		Location:  h.url("/guides/ubuntu"),
+		Modified:  origin,
+		Frequency: sitemaps.Yearly,
+		Priority:  sitemaps.Low,
+	})
+
+	urls = append(urls, &sitemaps.URL{
 		Location:  h.url("/guides/operation"),
 		Modified:  origin,
 		Frequency: sitemaps.Yearly,

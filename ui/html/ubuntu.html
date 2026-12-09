@@ -1,0 +1,224 @@
+{{define "middle"}}
+<div class="middle ubuntu">
+  <h1>Ubuntu</h1>
+
+  <section id="install">
+    <h2>Package install guide</h2>
+    <p>
+      Follow this guide after preparing a host as described by the
+      <a href="/guides/preparation">preparation</a> guide. A host with an
+      Ubuntu LTS installation and a working TPM is assumed.
+    </p>
+    <p>
+      Unlike the <a href="/guides/setup">manual setup</a>, the <code>.deb</code>
+      package performs most of the installation steps for you: it creates the
+      dedicated service account, adds it to the <code>tss</code> group, installs
+      a systemd unit, installs <code>memcached</code>, and seals the global
+      vault passphrase to the TPM during installation.
+    </p>
+
+    <h3>Download and verify</h3>
+    <p>
+      Download the Debian package from the
+      <a href="https://github.com/cattlecloud/onlylogins/releases">releases</a>
+      page. The file is named <code>onlylogins_X.Y.Z_amd64.deb</code>.
+    </p>
+    <p>
+      After the download completes, use GitHub's <code>gh</code> tool to verify
+      the package matches the expected attestation published by the GitHub
+      release.
+    </p>
+    <pre>gh attestation verify --repo cattlecloud/onlylogins ./onlylogins_X.Y.Z_amd64.deb</pre>
+
+    <h3>Install the package</h3>
+    <p>
+      Install the package with <code>apt</code> by specifying the local file path.
+      The <code>apt</code> tool will also install the package's dependencies
+      (<code>memcached</code>, <code>tpm-udev</code>, <code>adduser</code>, and
+      <code>debconf</code>) from the configured Ubuntu repositories.
+    </p>
+    <pre>apt install ./onlylogins_X.Y.Z_amd64.deb</pre>
+    <p>
+      During installation <code>debconf</code> prompts for a global vault
+      passphrase, which must be in <code>UUIDv4</code> format. The installer
+      seals it to the TPM and writes the resulting file to
+      <code>/etc/onlylogins/sealed</code>.
+    </p>
+    <p>
+      Store a paper copy of the passphrase in a secure location like a
+      fire-proof safe or a safety deposit box at a bank. It is required to
+      re-seal in the event of a TPM failure, or if the PCR values change during
+      a firmware update, BIOS configuration change, or hardware replacement.
+      See the <a href="/guides/operation#tpm">TPM maintenance</a> section of
+      the operation guide.
+    </p>
+    <p>
+      The package then installs the following.
+    </p>
+    <ul>
+      <li>the <code>onlylogins</code> binary at <code>/usr/bin/onlylogins</code></li>
+      <li>a starter configuration at <code>/etc/onlylogins/config.toml</code></li>
+      <li>the <code>onlylogins.service</code> systemd unit</li>
+      <li>a dedicated <code>onlylogins</code> service user, added to the
+          <code>tss</code> group</li>
+      <li>a state directory at <code>/var/lib/onlylogins</code></li>
+      <li>the <code>memcached</code> service</li>
+    </ul>
+
+    <h3>Edit the configuration</h3>
+    <p>
+      Before starting the service, edit <code>/etc/onlylogins/config.toml</code>
+      and set <code>[runtime].domain</code> and <code>[http].advertise</code>
+      to your public domain. Update any other configuration values as needed.
+    </p>
+    <details>
+      <summary>Installed configuration</summary>
+      <pre><span class="comment"># onlylogins initial configuration, installed by the Debian package</span>
+<span class="comment"># before starting, set [runtime].domain and [http].advertise to your domain</span>
+
+[runtime]
+environment = "production"
+domain      = "onlylogins.example.com"
+
+[users]
+admins      = [2]
+
+[http]
+address   = "localhost"
+port      = 3000
+advertise = "https://onlylogins.example.com"
+
+[database]
+path      = "/var/lib/onlylogins/onlylogins.database"
+snapshots = "/var/lib/onlylogins/snapshots"
+
+[memcache]
+instances        = ["127.0.0.1:11211"]
+dial-timeout     = "250ms"
+default-ttl      = "10m"
+idle-connections = 1
+
+[vault]
+sealed = "/etc/onlylogins/sealed"
+device = "/dev/tpmrm0"
+
+[crons.db-snapshots]
+schedule = "0 2 * * *"
+
+[crons.db-daily]
+schedule = "0 3 * * *"
+
+[crons.db-weekly]
+schedule = "0 4 * * 0"
+
+[crons.db-monthly]
+schedule = "0 5 1 * *"
+
+[crons.sync-subscriptions]
+schedule = "0 3 * * *"
+
+[crons.stripe-events]
+schedule = "15 * * * *"</pre>
+    </details>
+    <p>
+      The <code>[vault]</code> section is already pointed at the sealed blob and
+      TPM device. The <code>[memcache]</code> section connects to the
+      <code>memcached</code> package that ships with Ubuntu. The six
+      <code>[crons.*]</code> jobs are scheduled with sensible defaults.
+    </p>
+    <p>
+      The configuration file is installed with <code>noreplace</code>, so
+      future package upgrades will not overwrite your edits.
+    </p>
+    <p>
+      Note that the package stores snapshots under
+      <code>/var/lib/onlylogins/snapshots</code>, on the same disk as the
+      database. As described in the preparation guide, it is strongly
+      encouraged to keep snapshots on a second physical disk so a single drive
+      failure does not take both with it. Point <code>[database].snapshots</code>
+      at a directory on a separate mounted device to do so.
+    </p>
+
+    <h3>Setup a reverse proxy</h3>
+    <p>
+      The agent speaks plain HTTP on the configured local address. You must
+      terminate TLS at a reverse proxy and forward to the agent. Set
+      <code>http.advertise</code> to the public URL so that generated links
+      reference the proxy and not the local agent.
+    </p>
+    <p>
+      It may also be important to restrict access to the <code>/api/metrics</code>
+      endpoint if the service is going to be exposed to the public. A simple
+      way to do this is with basic authentication configuration in your reverse
+      proxy.
+    </p>
+    <p>
+      The <code>Caddyfile</code> snippet below demonstrates a basic configuration.
+    </p>
+    <details>
+      <summary>Caddyfile</summary>
+      <pre>onlylogins.example.com {
+        basic_auth /api/metrics {
+                metrics &lt;hash&gt;
+        }
+        reverse_proxy 127.0.0.1:3000
+}</pre>
+    </details>
+
+    <h3>Start the service</h3>
+    <p>
+      The package enables the unit during installation but leaves it stopped so
+      you can finish configuration first. Start it, then confirm it is healthy.
+    </p>
+    <pre>systemctl enable --now onlylogins
+systemctl status onlylogins
+journalctl -u onlylogins -f</pre>
+
+    <h3>Admin account</h3>
+    <p>
+      Open the site in a browser and create the first account. The first
+      account created is assigned user ID 2, which the starter configuration
+      already lists as an admin.
+    </p>
+    <pre>[users]
+admins = [2]</pre>
+  </section>
+
+  <section id="no-tpm">
+    <h2>Installing without a TPM</h2>
+    <p>
+      The package installs even when no TPM is present, but the agent will not
+      start until the vault passphrase is sealed manually. The installer
+      expects <code>/dev/tpmrm0</code> to be a working TPM.
+    </p>
+    <p>
+      Seal the passphrase yourself and verify the result before starting the
+      service.
+    </p>
+    <pre>onlylogins tpm devices
+onlylogins tpm seal --device /dev/XXX --output /etc/onlylogins/sealed &lt;&lt;&lt; "&lt;uuid4&gt;"
+onlylogins tpm verify --device /dev/XXX --input /etc/onlylogins/sealed</pre>
+    <p>
+      These commands talk to the TPM device, so run them as <code>root</code> or
+      as a user belonging to the TPM group, usually <code>tss</code>. Note that
+      interactions with the TPM may take several seconds.
+    </p>
+  </section>
+
+  <section id="upgrades">
+    <h2>Upgrading</h2>
+    <p>
+      To upgrade, download the new package, verify its attestation, and install
+      it the same way.
+    </p>
+    <pre>gh attestation verify --repo cattlecloud/onlylogins ./onlylogins_X.Y.Z_amd64.deb
+apt install ./onlylogins_X.Y.Z_amd64.deb</pre>
+    <p>
+      The configuration file is preserved across upgrades.
+    </p>
+    <p>
+      <code>systemd</code> restarts the unit after the upgrade.
+    </p>
+  </section>
+</div>
+{{end}}
