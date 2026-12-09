@@ -12,7 +12,7 @@ require (
 	cattlecloud.net/go/sitemaps v1.0.2
 	cattlecloud.net/go/ulog v1.1.3
 	cattlecloud.net/go/urlpath v1.1.0
-	cattlecloud.net/go/webtools v0.9.1
+	cattlecloud.net/go/webtools v0.9.2
 	github.com/BurntSushi/toml v1.6.0
 	github.com/VictoriaMetrics/metrics v1.45.0
 	github.com/dustin/go-humanize v1.1.0
@@ -26,7 +26,7 @@ require (
 	github.com/shoenig/lang v0.0.9
 	github.com/shoenig/test v1.13.2
 	github.com/stripe/stripe-go/v87 v87.2.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/text v0.44.0
 	oss.indeed.com/go/libemail v0.1.0
 )
@@ -34,7 +34,7 @@ require (
 require (
 	cattlecloud.net/go/stacks v1.1.3 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
-	github.com/gojuno/minimock/v3 v3.0.4 // indirect
+	github.com/gojuno/minimock/v3 v3.4.7 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/mattn/go-sqlite3 v1.14.53 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
