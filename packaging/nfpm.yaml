@@ -15,10 +15,10 @@ section: web
 priority: optional
 maintainer: Cattle Cloud LLC <seth@cattlecloud.net>
 description: |
-  Self-hosted password manager
+  A secure password manager made for self hosting.
   OnlyLogins is a free and open source password manager
-  SaaS for website account logins and other credentials
-  you need. Easy to self-host in your homelab.
+  SaaS for website account logins and other credentials.
+  Easy to self-host in your environment.
 
 vendor: Cattle Cloud LLC
 homepage: https://onlylogins.net
