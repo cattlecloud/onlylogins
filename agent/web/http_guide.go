@@ -94,6 +94,8 @@ func (h *guideHTTP) title(name string) string {
 		return "Preparation"
 	case "setup":
 		return "Setup"
+	case "ubuntu":
+		return "Ubuntu"
 	case "operation":
 		return "Operation"
 	default:
@@ -107,6 +109,8 @@ func (h *guideHTTP) description(name string) string {
 		return format.PageDescription("Choose suitable hardware and an operating system to run your own self-hosted OnlyLogins instance.")
 	case "setup":
 		return format.PageDescription("Install and configure your own self-hosted OnlyLogins instance.")
+	case "ubuntu":
+		return format.PageDescription("Install and configure OnlyLogins on Ubuntu using the Debian package.")
 	case "operation":
 		return format.PageDescription("Run and maintain your own self-hosted OnlyLogins instance.")
 	default:
