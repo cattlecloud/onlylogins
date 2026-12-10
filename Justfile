@@ -64,6 +64,7 @@ generate:
 init:
     go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
     go install github.com/pelletier/go-toml/v2/cmd/tomljson@v2.2.4
+    go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
 
 # start memcached instance for local development
 [group('memcached')]
@@ -104,6 +105,6 @@ artifact tag:
 debian tag: (compile tag)
     #!/bin/sh -eu
     version="{{ trim_start_match(tag, "v") }}"
-    VERSION="$version" go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0 package \
+    VERSION="$version" $GOBIN/nfpm package \
       --config packaging/nfpm.yaml --packager deb \
       --target ".bin/onlylogins_${version}_amd64.deb"
