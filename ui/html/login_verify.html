@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="{{.Canonical}}" />
+  <link rel="stylesheet" href="/ui/css/style.css">
+  <link rel="stylesheet" href="/ui/css/login.css">
+  <link rel="icon" type="image/svg+xml" href="/ui/images/favicon.svg">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js" integrity="sha384-H5SrcfygHmAuTDZphMHqBJLc3FhssKjG7w/CeCpFReSfwBWDTKpkzPP8c+cLsK+V" crossorigin="anonymous"></script>
+  <title>Verify your login to OnlyLogins</title>
+  <meta name="description" content="Enter the six-digit code from your authenticator app to finish logging in to OnlyLogins.">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <header>
+    <a href="/" class="brand">
+      <img class="brand-mark" src="/ui/images/onlylogins.svg" alt="" aria-hidden="true">
+      <span class="brand-name">OnlyLogins</span>
+    </a>
+  </header>
+
+  <main id="content">
+    <section class="card card-login">
+      <h1>Two-factor verification</h1>
+      <p class="card-subtitle">Enter the six-digit code from your authenticator app.</p>
+      <form hx-post="/login/verify" hx-swap="none">
+        <div class="field">
+          <label for="code">Verification code</label>
+          <input
+            type="text"
+            id="code"
+            name="code"
+            inputmode="numeric"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            placeholder="000000"
+            autocomplete="one-time-code"
+            required>
+        </div>
+        <button type="submit">Verify</button>
+      </form>
+      <span id="error"></span>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Having trouble? Sign in again to restart, or read about
+      <a href="/help">getting help</a>.
+    </p>
+  </footer>
+
+</body>
+</html>

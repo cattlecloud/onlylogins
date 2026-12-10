@@ -85,10 +85,7 @@ func (h *modPlanHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 func (h *modPlanHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) error {
 	plan := h.planID(r)
 
-	var limit int
-	forms.MustParse(r, forms.Schema{
-		"docs_limit": forms.Int(&limit),
-	})
+	limit := h.docsLimit(r)
 
 	if limit < docsLimitMin || limit > docsLimitMax {
 		return problem(w, fmt.Errorf("docs limit must be between %d and %d", docsLimitMin, docsLimitMax))
@@ -109,4 +106,13 @@ func (h *modPlanHTTP) planID(r *http.Request) records.PlansEnum {
 		"plan": urlpath.Int(&plan),
 	})
 	return plan
+}
+
+// docsLimit extracts the document limit from the edit-plan form.
+func (*modPlanHTTP) docsLimit(r *http.Request) int {
+	var limit int
+	forms.MustParse(r, forms.Schema{
+		"docs_limit": forms.Int(&limit),
+	})
+	return limit
 }

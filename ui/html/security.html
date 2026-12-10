@@ -1,0 +1,78 @@
+{{define "middle"}}
+<div class="middle security">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/profile">Profile</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>Security</h1>
+    <p>
+      Add an authenticator app as a second factor. You can enroll more than one
+      device, and any of them will work when you log in.
+    </p>
+  </header>
+
+  <section class="panel">
+    <h2>Authenticators</h2>
+    {{if .Section.Factors}}
+    <div class="factors">
+      {{range .Section.Factors}}
+      <div class="row factor" id="factor-{{.ID}}">
+        <span class="key">{{.Label}}</span>
+        <div class="value">
+          <span class="factor-last">{{if .LastUsed.IsZero}}never used{{else}}last used {{DateTime .LastUsed}}{{end}}</span>
+        </div>
+        <form class="remove" hx-post="/internal/factors/remove" hx-swap="none">
+          <input type="hidden" name="id" value="{{.ID}}">
+          <input
+            class="passphrase"
+            type="password"
+            name="passphrase"
+            placeholder="passphrase to confirm"
+            autocomplete="current-password"
+            required>
+          <button type="submit" class="inline-button">remove</button>
+        </form>
+        <span id="security-error-{{.ID}}" class="error"></span>
+      </div>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="empty">
+      You have not enrolled any authenticators yet. Add one below to protect
+      your account with a second factor.
+    </p>
+    {{end}}
+  </section>
+
+  <section class="panel" id="security-add">
+    <h2>Add an authenticator</h2>
+    <form hx-post="/internal/factors/add" hx-target="#security-add" hx-swap="outerHTML">
+      <div class="field">
+        <label for="security-label">Nickname</label>
+        <input
+          type="text"
+          id="security-label"
+          name="label"
+          placeholder="e.g. my phone"
+          maxlength="31"
+          required>
+      </div>
+      <div class="field">
+        <label for="security-passphrase">Passphrase</label>
+        <input
+          type="password"
+          id="security-passphrase"
+          name="passphrase"
+          placeholder="Enter your passphrase to confirm"
+          autocomplete="current-password"
+          required>
+      </div>
+      <div class="form-actions">
+        <button type="submit">Add authenticator</button>
+      </div>
+    </form>
+    <span id="security-error" class="error"></span>
+  </section>
+</div>
+{{end}}

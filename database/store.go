@@ -27,8 +27,9 @@ type Store interface {
 	Documents() Documents
 	Vaults() Vaults
 	Plans() Plans
-	Shares(encrypt.Cypher) Shares
 	Stripe() Stripe
+	Shares(encrypt.Cypher) Shares
+	Factors(encrypt.Cypher) Factors
 }
 
 // Open a database using the given configuration.

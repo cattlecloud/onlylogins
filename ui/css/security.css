@@ -1,0 +1,170 @@
+/* Security page: second-factor (TOTP) enrollment and management. */
+
+.middle.security {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.middle.security .panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.middle.security .panel > h2 {
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+/* Enrolled factors list */
+.middle.security .factors {
+  display: flex;
+  flex-direction: column;
+}
+
+.middle.security .factor {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.middle.security .factor:last-child {
+  border-bottom: none;
+}
+
+.middle.security .factor > .key {
+  flex: 1 1 10rem;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.middle.security .factor > .value {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.middle.security .factor-last {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Inline removal form */
+.middle.security .factor form.remove {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.middle.security .factor form.remove .passphrase {
+  flex: 1 1 12rem;
+  min-width: 0;
+  height: 2.25rem;
+  font-size: 0.9rem;
+}
+
+.middle.security .factor form.remove button.inline-button {
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.middle.security .factor form.remove button.inline-button:hover {
+  color: var(--danger-solid);
+  background: var(--surface-raised);
+  border-color: var(--danger);
+}
+
+/* Add form */
+.middle.security #security-add form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.middle.security .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+/* Enrollment confirmation step (swapped in via htmx) */
+.middle.security .security-confirm .qr {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.middle.security .security-confirm .qr svg {
+  display: block;
+  width: 200px;
+  height: 200px;
+  padding: 0.25rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.middle.security .security-confirm p {
+  max-width: 58ch;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.middle.security .security-confirm .manual-secret {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.middle.security .security-confirm .manual-secret code {
+  padding: 0.15em 0.4em;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.middle.security .security-confirm form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (max-width: 560px) {
+  .middle.security .factor > .key {
+    flex-basis: 100%;
+  }
+
+  .middle.security .factor form.remove {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}

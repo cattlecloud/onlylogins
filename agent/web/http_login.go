@@ -27,6 +27,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
+	"cattlecloud.net/onlylogins/pkg/tokens"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/go-conceal"
@@ -35,16 +36,23 @@ import (
 // fingerprintTTL expires the browser cookie for detecting new devices
 const fingerprintTTL = (24 * time.Hour) * 365 // 1 year
 
-type loginHTTP struct {
+// loggingIn is common between verifying the passphrase and doing the 2FA
+// steps of the login flow
+type loggingIn struct {
 	log         *ulog.Log
 	store       database.Store
 	session     middles.Sessions[users.Identity]
 	environment runtime.Environment
-	html        *template.Template
 	metrics     *metrics.Set
 	emails      *emails.Queue
 	composer    *messages.Composer
 	limiter     *ratelimit.Limiter
+	logins      *tokens.Store[users.PendingLogin]
+}
+
+type loginHTTP struct {
+	loggingIn
+	html *template.Template
 }
 
 func (h *loginHTTP) Path() string {
@@ -169,10 +177,39 @@ func (h *loginHTTP) login(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	case cerr != nil:
 		go func() { h.audit(request, false) }()
 		return problem(w, cerr)
-	default:
-		go func() { h.audit(request, true) }()
 	}
 
+	// the passphrase is correct; determine whether a second factor is required
+	factors, ferr := h.store.Factors(encrypt.New(key)).Secrets(ctx, id)
+	if ferr != nil {
+		go func() { h.audit(request, false) }()
+		return abort(h.log, w, ferr)
+	}
+
+	if len(factors) == 0 {
+		// no second factor enrolled; login completes immediately
+		go func() { h.audit(request, true) }()
+		return h.completeLogin(ctx, w, r, id, key, request)
+	}
+
+	// stash the derived key in process memory until the second factor clears
+	token := h.logins.Put(users.PendingLogin{ID: id, Username: request.Username, Key: key})
+	http.SetCookie(w, h.pendingCookie(token))
+
+	// send the user to the second-factor challenge
+	return htmx.SetRedirect(w, "/login/verify")
+}
+
+// completeLogin issues the encryption and session cookies, records the device,
+// and redirects the user to the homepage
+func (h *loggingIn) completeLogin(
+	ctx scope.C,
+	w http.ResponseWriter,
+	r *http.Request,
+	id users.Identity,
+	key *conceal.Bytes,
+	request *users.LoginRequest,
+) error {
 	// set the key cookie
 	http.SetCookie(w, h.cookie(key))
 
@@ -236,7 +273,7 @@ func (h *loginHTTP) email(r *users.CreateUserRequest) {
 	h.emails.Submit(h.composer.Signup(r.Email))
 }
 
-func (h *loginHTTP) cookie(key *conceal.Bytes) *http.Cookie {
+func (h *loggingIn) cookie(key *conceal.Bytes) *http.Cookie {
 	return &http.Cookie{
 		Name:     "onlylogins-encryption",
 		Value:    base64.StdEncoding.EncodeToString(key.Unveil()),
@@ -248,12 +285,26 @@ func (h *loginHTTP) cookie(key *conceal.Bytes) *http.Cookie {
 	}
 }
 
+// pendingCookie creates the short-lived cookie bridging the passphrase and
+// second-factor steps of a login.
+func (h *loggingIn) pendingCookie(token *conceal.Text) *http.Cookie {
+	return &http.Cookie{
+		Name:     cookies.Pending,
+		Value:    token.Unveil(),
+		Path:     "/login/verify",
+		HttpOnly: true,
+		MaxAge:   int(users.PendingLoginTTL.Seconds()),
+		SameSite: http.SameSiteStrictMode,
+		Secure:   h.environment.NonLocal(),
+	}
+}
+
 // device tracks the client as a known device after a successful login
 //
 // a device is considered new if there is no matching cookie (primary) or
 // fingerprint (fallback), in which case an email is sent notifying the user
 // about the use of a new device on their account
-func (h *loginHTTP) device(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity, request *users.LoginRequest) {
+func (h *loggingIn) device(ctx scope.C, w http.ResponseWriter, r *http.Request, id users.Identity, request *users.LoginRequest) {
 	description, canonical := format.DeviceFingerprint(request.UserAgent)
 	fp := fingerprint.Hash(canonical)
 
@@ -298,7 +349,7 @@ func (h *loginHTTP) fingerprint(ctx scope.C, w http.ResponseWriter, r *http.Requ
 }
 
 // fingerprintCookie creates the cookie used for detecting unseen devices
-func (h *loginHTTP) fingerprintCookie(value string) *http.Cookie {
+func (h *loggingIn) fingerprintCookie(value string) *http.Cookie {
 	return &http.Cookie{
 		Name:     cookies.Fingerprint,
 		Value:    value,
@@ -312,7 +363,7 @@ func (h *loginHTTP) fingerprintCookie(value string) *http.Cookie {
 
 // notifyAboutDevice submits a notification about the never-before-seen device
 // that just signed in
-func (h *loginHTTP) notifyAboutDevice(ctx scope.C, id users.Identity, description string) {
+func (h *loggingIn) notifyAboutDevice(ctx scope.C, id users.Identity, description string) {
 	profile, err := h.store.Users().Lookup(ctx, id)
 	if err != nil || !profile.Notifications {
 		return
@@ -320,7 +371,7 @@ func (h *loginHTTP) notifyAboutDevice(ctx scope.C, id users.Identity, descriptio
 	h.emails.Submit(h.composer.NewDevice(profile.Email, description, time.Now()))
 }
 
-func (h *loginHTTP) audit(request *users.LoginRequest, success bool) {
+func (h *loggingIn) audit(request *users.LoginRequest, success bool) {
 	if success {
 		h.count("ol_logins_success_total")
 	} else {
@@ -333,6 +384,6 @@ func (h *loginHTTP) audit(request *users.LoginRequest, success bool) {
 }
 
 // count increments the named counter metric.
-func (h *loginHTTP) count(metric string) {
+func (h *loggingIn) count(metric string) {
 	h.metrics.GetOrCreateCounter(metric).Inc()
 }

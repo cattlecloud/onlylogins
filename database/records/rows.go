@@ -37,6 +37,9 @@ type (
 	// table devices
 	DevicesAuto litesql.ID
 
+	// table factors
+	FactorsAuto litesql.ID
+
 	// table shares
 	SharesUnique UUID
 
