@@ -30,7 +30,7 @@
       <div class="row factor" id="factor-{{.ID}}">
         <span class="key">{{.Label}}</span>
         <div class="value">
-          <span class="factor-last">{{if .LastUsed.IsZero}}never used{{else}}last used {{DateTime .LastUsed}}{{end}}</span>
+          <span class="factor-last">{{if .LastUsed.IsZero}}never used{{else}}{{Ago .LastUsed}}{{end}}</span>
         </div>
         <form class="remove" hx-post="/internal/factors/remove" hx-swap="none">
           <input type="hidden" name="id" value="{{.ID}}">
