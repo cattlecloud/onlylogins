@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Copyright (c) 2026 Cattle Cloud LLC
+# Copyright (c) 2026 CattleCloud LLC
 # SPDX-License-Identifier: AGPL-3.0
 #
 # This script configures the onlylogins service user and sets the global vault

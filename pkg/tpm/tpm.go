@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Cattle Cloud LLC
+// Copyright (c) 2026 CattleCloud LLC
 // SPDX-License-Identifier: AGPL-3.0
 
 // Package tpm discovers and describes the TPM 2.0 devices available on the

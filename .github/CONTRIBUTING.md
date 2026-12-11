@@ -30,7 +30,7 @@ solution.
 - Ensure your code follows the existing style and uses the SPDX license header:
 
   ```
-  // Copyright (c) 2026 Cattle Cloud LLC
+  // Copyright (c) 2026 CattleCloud LLC
   // SPDX-License-Identifier: AGPL-3.0
   ```
 

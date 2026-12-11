@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Cattle Cloud LLC
+// Copyright (c) 2026 CattleCloud LLC
 // SPDX-License-Identifier: AGPL-3.0
 
 // document.js implements the document-page-specific client-side interactions:
