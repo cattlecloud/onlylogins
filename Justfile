@@ -102,7 +102,7 @@ artifact tag:
 
 # build the debian package locally
 [group('deploy')]
-debian tag: (compile tag)
+debian tag: init (compile tag)
     #!/bin/sh -eu
     version="{{ trim_start_match(tag, "v") }}"
     VERSION="$version" $GOBIN/nfpm package \
