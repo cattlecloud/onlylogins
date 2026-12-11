@@ -54,4 +54,4 @@ are running.
 
 When reporting or discussing OnlyLogins, keep in mind that issues, comments, and
 pull requests are public. Never include real passwords, passphrases, API tokens,
-2FA backup codes, or other secrets in any public communication.
+backup codes, or other secrets in any public communication.

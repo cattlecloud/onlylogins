@@ -8,10 +8,9 @@
       OnlyLogins is a free and open source password manager, available both
       <a href="https://onlylogins.net">online</a> and self-hosted. The project
       is centered around the core principle that your secure login credentials
-      should be protected by a passphrase that you memorize, not by physical
-      devices and not by your email account. 2FA dongles get lost, email
-      accounts lock you out, and without them other password managers will
-      leave you out in the cold.
+      should be protected by a passphrase that you memorize, not by your email
+      account. Two-factor authentication with an authenticator app is optional
+      for anyone who wants an extra layer, but it is never required.
     </p>
 
     <p>
@@ -36,7 +35,13 @@
   </section>
 
   <section id="security" class="guidelines security">
-    <h2>Security without a second factor</h2>
+    <h2>Passphrase-first security</h2>
+    <p>
+      Two-factor authentication is optional. To add an extra layer of
+      protection, enroll one or more TOTP authenticator apps from the Security
+      page in your profile. Any enrolled authenticator can produce the code
+      required at login.
+    </p>
     <p>
       When creating an account, you must come up with a passphrase that is
       at least 16 characters long. That's a lot! The length matters more

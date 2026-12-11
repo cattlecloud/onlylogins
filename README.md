@@ -7,18 +7,20 @@
 <img align="right" height="400" src="https://cattlecloudcdn.nyc3.cdn.digitaloceanspaces.com/onlylogins/basics/onlylogins3.jpeg">
 
 OnlyLogins is an open source password manager that makes managing your secret
-information like passwords, website login credentials, API tokens, and 2FA
-backup codes simple and secure. Your data is encrypted using your own secret
-passphrase and cannot be decrypted without it. No 2FA codes, USB dongles,
-or email account is required to access your data. Just your passphrase.
+information like passwords, website login credentials, API tokens, and backup
+codes simple and secure. Your data is encrypted using your own secret
+passphrase and cannot be decrypted without it. Two-factor authentication with an
+authenticator app is optional, and no USB dongle or email account is required to
+access your data.
 
 Check out [onlylogins.net](https://onlylogins.net) to store your passwords for free.
 
 ### Features
 
-- Manage passwords, website login credentials, API tokens, and 2FA backup codes.
+- Manage passwords, website login credentials, API tokens, and backup codes.
 - Encrypt everything with your own secret passphrase. Nothing gets decrypted without it.
-- No 2FA codes, USB dongles, or email accounts required. Your data is yours.
+- Optionally protect your account with two-factor authentication from any TOTP authenticator app.
+- No USB dongles or email accounts required. Your data is yours.
 - Store your passwords for free [online](https://onlylogins.net), or self-host your own instance.
 
 ### Contributing
