@@ -23,6 +23,17 @@
   font-weight: 650;
 }
 
+/* Successful enrollment notice */
+.middle.security > .notice.success {
+  padding: 0.9rem 1.1rem;
+  color: var(--text);
+  background: rgba(134, 183, 149, 0.1);
+  border: 1px solid rgba(134, 183, 149, 0.4);
+  border-left: 3px solid var(--success);
+  border-radius: var(--radius-sm);
+  line-height: 1.55;
+}
+
 /* Enrolled factors list */
 .middle.security .factors {
   display: flex;
