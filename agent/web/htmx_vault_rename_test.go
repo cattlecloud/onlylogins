@@ -78,5 +78,5 @@ func TestVault_Rename_BadLabel(t *testing.T) {
 
 	// the error is targeted at the rename form's own error slot
 	must.Eq(t, http.StatusOK, w.Code)
-	must.StrContains(t, w.Body.String(), `<span id="rename-vault-error" hx-swap-oob="true">`)
+	must.StrContains(t, w.Body.String(), `<span id="rename-vault-error" class="error" hx-swap-oob="true">`)
 }

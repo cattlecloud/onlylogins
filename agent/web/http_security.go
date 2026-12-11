@@ -96,6 +96,6 @@ func (h *securityHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 
 func (h *securityHTTP) description() string {
 	const text = `
-	Manage the authenticator apps you use as a second factor when logging in.`
+	Manage the authenticators you use as a second factor when logging in.`
 	return format.PageDescription(text)
 }

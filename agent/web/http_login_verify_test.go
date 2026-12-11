@@ -257,7 +257,7 @@ func TestLoginVerify_WrongCode(t *testing.T) {
 	h.ServeHTTP(w, r)
 
 	must.Eq(t, http.StatusOK, w.Code)
-	must.StrContains(t, w.Body.String(), "incorrect 2fa code")
+	must.StrContains(t, w.Body.String(), "incorrect two-factor code")
 
 	// no session or encryption cookie is issued on failure
 	for _, c := range w.Result().Cookies() {

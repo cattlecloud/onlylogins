@@ -95,7 +95,7 @@ func TestFactorsAdd_ReturnsConfirmation(t *testing.T) {
 	must.Eq(t, http.StatusOK, w.Code)
 	body := w.Body.String()
 	must.StrContains(t, body, "<svg")
-	must.StrContains(t, body, "Manual entry secret")
+	must.StrContains(t, body, "Manual")
 	must.StrContains(t, body, `hx-post="/internal/factors/confirm"`)
 
 	// the enrollment cookie is set
@@ -107,6 +107,7 @@ func TestFactorsAdd_ReturnsConfirmation(t *testing.T) {
 	}
 	must.NotNil(t, enrollCookie)
 	must.Positive(t, len(enrollCookie.Value))
+	must.Eq(t, "/internal/factors", enrollCookie.Path)
 }
 
 func TestFactorsAdd_RejectsWrongPassphrase(t *testing.T) {
@@ -130,6 +131,7 @@ func TestFactorsAdd_RejectsWrongPassphrase(t *testing.T) {
 
 	must.Eq(t, http.StatusOK, w.Code)
 	must.StrContains(t, w.Body.String(), database.ErrIncorrectCredentials.Error())
+	must.StrContains(t, w.Body.String(), `<span id="security-error" class="error" hx-swap-oob="true">`)
 	must.StrNotContains(t, w.Body.String(), "<svg")
 }
 

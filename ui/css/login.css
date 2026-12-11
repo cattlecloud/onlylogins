@@ -69,6 +69,18 @@ main {
   border-color: var(--border-strong);
 }
 
+/* the verification step has a single card, so center it instead of using the
+   two-column login layout */
+main.verify {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  max-width: 460px;
+}
+
+main.verify .card {
+  width: 100%;
+}
+
 .card-create {
   background: var(--surface);
 }
