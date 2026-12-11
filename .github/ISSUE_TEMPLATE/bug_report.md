@@ -10,7 +10,7 @@ assignees: ''
   Thanks for taking the time to report a bug!
 
   Important: OnlyLogins is a password manager. Never include real passwords,
-  passphrases, API tokens, 2FA backup codes, or other secrets in this report.
+  passphrases, API tokens, backup codes, or other secrets in this report.
   Redact or mask any sensitive data before submitting.
 -->
 
