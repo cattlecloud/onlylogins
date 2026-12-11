@@ -32,6 +32,12 @@
         <div class="value">
           <span class="factor-last">{{if .LastUsed.IsZero}}never used{{else}}{{Ago .LastUsed}}{{end}}</span>
         </div>
+        <details class="factor-remove">
+          <summary>
+            <span class="remove-show-label">remove</span>
+            <span class="remove-hide-label">cancel</span>
+          </summary>
+        </details>
         <form class="remove" hx-post="/internal/factors/remove" hx-swap="none">
           <input type="hidden" name="id" value="{{.ID}}">
           <input
