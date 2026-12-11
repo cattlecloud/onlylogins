@@ -47,7 +47,7 @@ func enrollCookie(token *conceal.Text, secure bool) *http.Cookie {
 	return &http.Cookie{
 		Name:     cookies.Enroll,
 		Value:    token.Unveil(),
-		Path:     "/internal/security",
+		Path:     "/internal/factors",
 		HttpOnly: true,
 		MaxAge:   int(users.PendingEnrollmentTTL.Seconds()),
 		SameSite: http.SameSiteStrictMode,
@@ -60,7 +60,7 @@ func clearEnrollCookie(secure bool) *http.Cookie {
 	return &http.Cookie{
 		Name:     cookies.Enroll,
 		Value:    "",
-		Path:     "/internal/security",
+		Path:     "/internal/factors",
 		HttpOnly: true,
 		MaxAge:   -1,
 		SameSite: http.SameSiteStrictMode,

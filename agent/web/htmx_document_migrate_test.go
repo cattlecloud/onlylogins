@@ -98,7 +98,7 @@ func TestMigrateDocumentHTMX_BadTarget(t *testing.T) {
 
 	must.Eq(t, http.StatusOK, w.Code)
 	body := w.Body.String()
-	must.StrContains(t, body, `<span id="migrate-document-error" hx-swap-oob="true">`)
+	must.StrContains(t, body, `<span id="migrate-document-error" class="error" hx-swap-oob="true">`)
 	must.StrContains(t, body, "target folder must be set")
 
 	// the document is untouched

@@ -111,7 +111,7 @@ func TestRenameDocumentHTMX_BadLabel(t *testing.T) {
 
 	must.Eq(t, http.StatusOK, w.Code)
 	body := w.Body.String()
-	must.StrContains(t, body, `<span id="rename-document-error" hx-swap-oob="true">`)
+	must.StrContains(t, body, `<span id="rename-document-error" class="error" hx-swap-oob="true">`)
 	must.StrContains(t, body, "document must contain at least one letter or number")
 
 	// the document is untouched

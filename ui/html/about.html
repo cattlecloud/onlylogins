@@ -6,11 +6,12 @@
     <h2>Why build OnlyLogins?</h2>
     <p>
       OnlyLogins is a free and open source password manager, available both
-      <a href="https://onlylogins.net">online</a> and self-hosted. The project
-      is centered around the core principle that your secure login credentials
-      should be protected by a passphrase that you memorize, not by your email
-      account. Two-factor authentication with an authenticator app is optional
-      for anyone who wants an extra layer, but it is never required.
+      online and <a href="https://onlylogins.net/guides">self-hosted</a>. The
+      project is centered around the core principle that your secure login
+      credentials should be protected by a passphrase that you memorize. Do not
+      get locked out by a frozen email account or a lost passkey device. Use
+      an optional authenticator application on your phone to enable two-factor
+      authentication for extra security.
     </p>
 
     <p>
@@ -37,12 +38,6 @@
   <section id="security" class="guidelines security">
     <h2>Passphrase-first security</h2>
     <p>
-      Two-factor authentication is optional. To add an extra layer of
-      protection, enroll one or more TOTP authenticator apps from the Security
-      page in your profile. Any enrolled authenticator can produce the code
-      required at login.
-    </p>
-    <p>
       When creating an account, you must come up with a passphrase that is
       at least 16 characters long. That's a lot! The length matters more
       than complexity. Password fields requiring an upper case letter, a
@@ -63,6 +58,12 @@
       you store, such as passwords, usernames, etc. are encrypted with that
       AES-256-GCM key before being stored in the database. It is not possible to
       decrypt them without your memorized passphrase.
+    </p>
+    <p>
+      The use of two-factor authentication is optional. To add an extra layer
+      of protection, enroll one or more authenticator applications from the
+      Security page in your profile. Any enrolled authenticator can produce the
+      code required at login.
     </p>
     <p>
       The folder and document names you create are stored as plain text, so

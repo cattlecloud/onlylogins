@@ -7,9 +7,19 @@
   <header class="page-head">
     <h1>Security</h1>
     <p>
-      Optionally add an authenticator app as a second factor. You can enroll
-      more than one device, and any of them will work when you log in.
+      Add an optional 2FA device to further secure your account. You may enroll more
+      than one device, and using any one will enable you to login.
     </p>
+    <p>
+      Most users prefer using an authenticator application on their phone.
+    </p>
+    <ul>
+      <li><a href="https://2fas.com/">2FAS</a> (open source)</li>
+      <li><a href="https://ente.com/auth/">Ente Auth</a> (open source)</li>
+      <li><a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2">Google Authenticator</a></li>
+      <li><a href="https://www.microsoft.com/en-us/security/mobile-authenticator-app">Microsoft Authenticator</a></li>
+      <li><a href="https://bitwarden.com/products/authenticator/">Bitwarden Authenticator</a></li>
+    </ul>
   </header>
 
   <section class="panel">
@@ -39,8 +49,7 @@
     </div>
     {{else}}
     <p class="empty">
-      You have not enrolled any authenticators yet. Add one below if you want
-      an extra layer of protection.
+      You have not enrolled any authenticators yet. Add one below.
     </p>
     {{end}}
   </section>
@@ -54,7 +63,7 @@
           type="text"
           id="security-label"
           name="label"
-          placeholder="e.g. my phone"
+          placeholder="e.g. My iPhone"
           maxlength="31"
           required>
       </div>

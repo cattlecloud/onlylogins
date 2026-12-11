@@ -99,7 +99,7 @@ func TestChangeFolderIconHTMX_BadIcon(t *testing.T) {
 
 	must.Eq(t, http.StatusOK, w.Code)
 	body := w.Body.String()
-	must.StrContains(t, body, `<span id="change-icon-error" hx-swap-oob="true">`)
+	must.StrContains(t, body, `<span id="change-icon-error" class="error" hx-swap-oob="true">`)
 	must.StrContains(t, body, "icon must be between 0 and 17")
 
 	// the folder is untouched

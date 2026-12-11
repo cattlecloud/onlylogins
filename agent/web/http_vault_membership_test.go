@@ -86,7 +86,7 @@ func TestVault_Invite_UnknownUser(t *testing.T) {
 
 	// the error is targeted at the invite form's own error slot
 	must.Eq(t, http.StatusOK, w.Code)
-	must.StrContains(t, w.Body.String(), `<span id="invite-error" hx-swap-oob="true">`)
+	must.StrContains(t, w.Body.String(), `<span id="invite-error" class="error" hx-swap-oob="true">`)
 	must.StrContains(t, w.Body.String(), "no user with that username")
 }
 

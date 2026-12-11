@@ -91,7 +91,7 @@ func xproblem(w http.ResponseWriter, err error, id string) error {
 	// set the active error message; out of bounds update
 	return htmx.Write(w,
 		&htmx.Component{
-			HTML:   `<span id="` + id + `" hx-swap-oob="true">{{.}}</span>`,
+			HTML:   `<span id="` + id + `" class="error" hx-swap-oob="true">{{.}}</span>`,
 			Fields: err.Error(),
 		},
 	)

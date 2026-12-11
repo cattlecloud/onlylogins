@@ -11,7 +11,7 @@
   <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js" integrity="sha384-H5SrcfygHmAuTDZphMHqBJLc3FhssKjG7w/CeCpFReSfwBWDTKpkzPP8c+cLsK+V" crossorigin="anonymous"></script>
   <title>Verify your login to OnlyLogins</title>
-  <meta name="description" content="Enter the six-digit code from your authenticator app to finish logging in to OnlyLogins.">
+  <meta name="description" content="Enter the six-digit code from your authenticator to finish logging in to OnlyLogins.">
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
@@ -23,10 +23,10 @@
     </a>
   </header>
 
-  <main id="content">
+  <main id="content" class="verify">
     <section class="card card-login">
       <h1>Two-factor verification</h1>
-      <p class="card-subtitle">Enter the six-digit code from your authenticator app.</p>
+      <p class="card-subtitle">Enter the six-digit code from your authenticator.</p>
       <form hx-post="/login/verify" hx-swap="none">
         <div class="field">
           <label for="code">Verification code</label>

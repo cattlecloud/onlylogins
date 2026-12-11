@@ -130,7 +130,7 @@ func (h *loginVerifyHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Reque
 
 	if matched == nil {
 		go func() { h.audit(request, false) }()
-		return problem(w, errors.New("incorrect 2fa code"))
+		return problem(w, errors.New("incorrect two-factor code"))
 	}
 
 	// record that this factor was used
