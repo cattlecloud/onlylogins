@@ -163,7 +163,7 @@ func TestFactorsConfirm_EnrollsFactor(t *testing.T) {
 	ss.ServeHTTP(w, r)
 
 	must.Eq(t, http.StatusFound, w.Code)
-	must.Eq(t, "/profile/security", w.Header().Get("HX-Redirect"))
+	must.Eq(t, "/profile/security?added=my+phone", w.Header().Get("HX-Redirect"))
 
 	ctx, cancel := scope.TTL(testwait)
 	defer cancel()

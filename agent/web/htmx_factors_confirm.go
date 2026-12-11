@@ -6,6 +6,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"time"
 
 	"cattlecloud.net/go/forms"
@@ -92,7 +93,8 @@ func (h *factorsConfirmHTMX) post(ctx scope.C, w http.ResponseWriter, r *http.Re
 	h.enrollments.Delete(token)
 	http.SetCookie(w, clearEnrollCookie(h.environment.NonLocal()))
 
-	return htmx.SetRedirect(w, "/profile/security")
+	label := url.QueryEscape(enrollment.Label)
+	return htmx.SetRedirect(w, "/profile/security?added="+label)
 }
 
 // codeFrom extracts the six-digit confirmation code from the request

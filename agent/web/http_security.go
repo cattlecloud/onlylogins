@@ -20,6 +20,7 @@ import (
 // securityContent is the data rendered by the second-factor management page.
 type securityContent struct {
 	Factors []*users.Factor
+	Added   string
 }
 
 // securityHTTP renders the second-factor management page.
@@ -89,6 +90,7 @@ func (h *securityHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 
 	middle := &securityContent{
 		Factors: factors,
+		Added:   r.URL.Query().Get("added"),
 	}
 
 	return pages.New[identity.UserSession[users.Identity]](h.html, head, middle).Execute(w, session)

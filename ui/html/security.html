@@ -22,6 +22,12 @@
     </ul>
   </header>
 
+  {{if .Section.Added}}
+  <div class="notice success">
+    You added the authenticator <strong>{{.Section.Added}}</strong>.
+  </div>
+  {{end}}
+
   <section class="panel">
     <h2>Authenticators</h2>
     {{if .Section.Factors}}
