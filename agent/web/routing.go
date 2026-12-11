@@ -23,6 +23,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
 	"cattlecloud.net/onlylogins/pkg/sessions"
+	"cattlecloud.net/onlylogins/pkg/tokens"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
 	"github.com/VictoriaMetrics/metrics"
@@ -46,6 +47,8 @@ type Application struct {
 	emails      *emails.Queue
 	composer    *messages.Composer
 	limiter     *ratelimit.Limiter
+	logins      *tokens.Store[users.PendingLogin]
+	enrollments *tokens.Store[users.PendingEnrollment]
 }
 
 func (a *Application) createRoutes(router *mux.Router) {
@@ -90,6 +93,25 @@ func (a *Application) createRoutes(router *mux.Router) {
 		log:     ulog.New("internal/account"),
 		store:   a.store,
 		session: a.scache,
+	})
+
+	a.handleComponent(router, &factorsAddHTMX{
+		log:         ulog.New("internal/factors/add"),
+		store:       a.store,
+		environment: a.environment,
+		enrollments: a.enrollments,
+	})
+
+	a.handleComponent(router, &factorsConfirmHTMX{
+		log:         ulog.New("internal/factors/confirm"),
+		store:       a.store,
+		environment: a.environment,
+		enrollments: a.enrollments,
+	})
+
+	a.handleComponent(router, &factorsRemoveHTMX{
+		log:   ulog.New("internal/factors/remove"),
+		store: a.store,
 	})
 
 	a.handleComponent(router, &weblinkHTMX{
@@ -208,15 +230,33 @@ func (a *Application) createRoutes(router *mux.Router) {
 	})
 
 	a.handleNormal(router, &loginHTTP{
-		log:         ulog.New("http/login"),
-		environment: a.environment,
-		session:     a.scache,
-		store:       a.store,
-		html:        ui.Load("login.html"),
-		metrics:     a.metrics,
-		emails:      a.emails,
-		composer:    a.composer,
-		limiter:     a.limiter,
+		loggingIn: loggingIn{
+			log:         ulog.New("http/login"),
+			environment: a.environment,
+			session:     a.scache,
+			store:       a.store,
+			metrics:     a.metrics,
+			emails:      a.emails,
+			composer:    a.composer,
+			limiter:     a.limiter,
+			logins:      a.logins,
+		},
+		html: ui.Load("login.html"),
+	})
+
+	a.handleNormal(router, &loginVerifyHTTP{
+		loggingIn: loggingIn{
+			log:         ulog.New("http/login/verify"),
+			environment: a.environment,
+			session:     a.scache,
+			store:       a.store,
+			metrics:     a.metrics,
+			emails:      a.emails,
+			composer:    a.composer,
+			limiter:     a.limiter,
+			logins:      a.logins,
+		},
+		html: ui.Load("login_verify.html"),
 	})
 
 	a.handleNormal(router, &profileHTTP{
@@ -232,6 +272,12 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:    ui.Load("passphrase.html"),
 		metrics: a.metrics,
 		limiter: a.limiter,
+	})
+
+	a.handleNormal(router, &securityHTTP{
+		log:   ulog.New("http/profile/security"),
+		store: a.store,
+		html:  ui.Load("security.html"),
 	})
 
 	a.handleNormal(router, &aboutHTTP{
@@ -522,6 +568,10 @@ func New(config *Config, objects *Objects) *Application {
 		composer:    objects.Composer,
 		limiter:     objects.Limiter,
 	}
+
+	// transient in-process stores for multi-step login and enrollment
+	a.logins = tokens.New[users.PendingLogin](users.PendingLoginTTL)
+	a.enrollments = tokens.New[users.PendingEnrollment](users.PendingEnrollmentTTL)
 
 	// setup gauges on storage
 	a.periodicMetrics()

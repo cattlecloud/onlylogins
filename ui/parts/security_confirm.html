@@ -1,0 +1,30 @@
+{{define "security_confirm"}}
+<section class="panel security-confirm" id="security-confirm">
+  <h2>Confirm your authenticator</h2>
+  <p>
+    Scan this code with your authenticator app, then enter the six-digit code it
+    shows to finish enrolling.
+  </p>
+  <div class="qr">{{.QR}}</div>
+  <p class="manual-secret">
+    Manual entry secret: <code>{{.Secret.Unveil}}</code>
+  </p>
+  <form hx-post="/internal/factors/confirm" hx-swap="none">
+    <div class="field">
+      <label for="security-code">Code</label>
+      <input
+        type="text"
+        id="security-code"
+        name="code"
+        inputmode="numeric"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        placeholder="000000"
+        autocomplete="one-time-code"
+        required>
+    </div>
+    <button type="submit">Confirm</button>
+  </form>
+  <span id="security-error"></span>
+</section>
+{{end}}

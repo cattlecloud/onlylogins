@@ -230,6 +230,47 @@ func TestUsers_ChangePassphrase_RewrapsVaultKey(t *testing.T) {
 	must.Error(t, uerr)
 }
 
+func TestUsers_ChangePassphrase_ReencryptsFactors(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+
+	const oldPass = "correct horse battery staple"
+	const newPass = "brand new battery horse staple"
+
+	uid, oldKey := insertPassphraseUser(t, ctx, db, "alice", oldPass)
+	oldCypher := encrypt.New(oldKey)
+
+	// enroll a second factor whose secret is encrypted with the old key
+	secret := conceal.New("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
+	must.NoError(t, db.Factors(oldCypher).Add(ctx, uid, "phone", secret))
+
+	request := &users.ChangePassphraseRequest{
+		Previous:   conceal.New(oldPass),
+		Passphrase: conceal.New(newPass),
+		Confirm:    conceal.New(newPass),
+	}
+	must.NoError(t, db.Users().ChangePassphrase(ctx, uid, request))
+
+	// recover the new key
+	_, newKey, err := db.Users().Check(ctx, &users.LoginRequest{
+		Username:   "alice",
+		Passphrase: conceal.New(newPass),
+	})
+	must.NoError(t, err)
+	newCypher := encrypt.New(newKey)
+
+	// the secret is now readable with the new key
+	secrets, serr := db.Factors(newCypher).Secrets(ctx, uid)
+	must.NoError(t, serr)
+	must.Len(t, 1, secrets)
+	must.True(t, secret.Equal(secrets[0].Secret))
+
+	// the old key can no longer decrypt the secret
+	_, serr = db.Factors(oldCypher).Secrets(ctx, uid)
+	must.Error(t, serr)
+}
+
 func TestUsers_ChangePassphrase_WrongOldPassphrase(t *testing.T) {
 	t.Parallel()
 

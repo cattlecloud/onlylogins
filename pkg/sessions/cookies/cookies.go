@@ -15,4 +15,14 @@ const (
 	// Fingerprint is the name of the HTTP cookie responsible for identifying
 	// know devices so we can detect unusual activity.
 	Fingerprint = "onlylogins-fingerprint"
+
+	// Pending is the name of the HTTP cookie responsible for carrying the
+	// short-lived token that bridges the gap between the passphrase step and
+	// the second-factor step of a login.
+	Pending = "onlylogins-pending"
+
+	// Enroll is the name of the HTTP cookie responsible for carrying the
+	// short-lived token that bridges the gap between generating and confirming
+	// a newly enrolled second factor.
+	Enroll = "onlylogins-enroll"
 )

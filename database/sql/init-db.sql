@@ -688,3 +688,27 @@ create table if not exists devices (
 
 create unique index if not exists idx_devices_users_cookie on devices(users_id, cookie);
 create unique index if not exists idx_devices_users_fingerprint on devices(users_id, fingerprint);
+
+create table if not exists factors (
+    id integer primary key autoincrement,
+    -- auto
+
+    users_id integer not null,
+    -- foreign key into users; the user this factor belongs to
+
+    label text check(length(label) > 0 and length(label) < 32) not null,
+    -- the human-readable nickname chosen by the user
+
+    secret blob check(length(secret) > 0) not null,
+    -- the TOTP secret, encrypted with the user's personal key
+
+    creation integer default (unixepoch('now')) not null,
+    -- creation timestamp
+
+    last_used integer not null default 0,
+    -- unix timestamp of the last successful use; 0 when never used
+
+    foreign key (users_id) references users(id) on delete cascade
+) strict;
+
+create index if not exists idx_factors_users_id on factors(users_id);

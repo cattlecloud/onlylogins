@@ -26,6 +26,7 @@ require (
 	github.com/shoenig/lang v0.0.9
 	github.com/shoenig/test v1.13.2
 	github.com/stripe/stripe-go/v87 v87.2.0
+	github.com/yeqown/go-qrcode/v2 v2.3.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/text v0.44.0
 	oss.indeed.com/go/libemail v0.1.0
@@ -42,5 +43,6 @@ require (
 	github.com/stretchr/testify v1.12.1 // indirect
 	github.com/valyala/fastrand v1.1.0 // indirect
 	github.com/valyala/histogram v1.2.0 // indirect
+	github.com/yeqown/reedsolomon v1.0.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 )

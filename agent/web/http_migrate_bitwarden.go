@@ -144,10 +144,7 @@ func (h *bitwardenMigrateHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.
 
 	// parse the remaining form fields; must run after FormFile above, which is
 	// what populates r.Form for multipart requests
-	var overwrite bool
-	forms.MustParse(r, forms.Schema{
-		"overwrite": forms.BoolOr(&overwrite, false),
-	})
+	overwrite := h.overwrite(r)
 
 	// convert the Bitwarden vault and import the result
 	ee, skipped := bitwarden.Convert(&export)
@@ -159,6 +156,15 @@ func (h *bitwardenMigrateHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.
 			Skipped: *skipped,
 		},
 	})
+}
+
+// overwrite extracts the overwrite checkbox from the migration form.
+func (*bitwardenMigrateHTTP) overwrite(r *http.Request) bool {
+	var overwrite bool
+	forms.MustParse(r, forms.Schema{
+		"overwrite": forms.BoolOr(&overwrite, false),
+	})
+	return overwrite
 }
 
 // render executes the migration page template with the given content

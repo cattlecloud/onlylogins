@@ -124,6 +124,17 @@ func (s *usersql) ChangePassphrase(ctx scope.C, id users.Identity, request *user
 		return fmt.Errorf("unable to change passphrase: %w", err)
 	}
 
+	// re-encrypt the second-factor secrets this user holds; they are encrypted
+	// with the user's personal key and must be rotated alongside it.
+	const factorsSQL = `
+	select id, secret
+	from factors
+	where users_id = ?`
+	const factorsUpdateSQL = `update factors set secret = ? where id = ?`
+	if err := s.reencrypt(ctx, tx, oldCypher, newCypher, factorsSQL, factorsUpdateSQL, id); err != nil {
+		return fmt.Errorf("unable to change passphrase: %w", err)
+	}
+
 	// update the authorization material; the passphraseupdates audit trigger
 	// records this change automatically
 	const authorizeUpdateSQL = `
