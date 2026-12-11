@@ -61,13 +61,51 @@
   font-size: 0.85rem;
 }
 
+/* Removal disclosure */
+.middle.security .factor > details.factor-remove {
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+/* Fixed-width slot: switching remove/cancel cannot reflow the row. */
+.middle.security .factor details.factor-remove > summary {
+  display: inline-block;
+  min-width: 4rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.middle.security .factor details.factor-remove > summary:hover {
+  color: var(--danger);
+}
+
+.middle.security .factor details.factor-remove .remove-show-label,
+.middle.security .factor details.factor-remove .remove-hide-label {
+  display: none;
+}
+
+.middle.security .factor details.factor-remove:not([open]) .remove-show-label,
+.middle.security .factor details.factor-remove[open] .remove-hide-label {
+  display: inline;
+}
+
 /* Inline removal form */
 .middle.security .factor form.remove {
-  display: flex;
+  display: none;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+.middle.security .factor details.factor-remove[open] + form.remove {
+  display: flex;
+  flex: 1 1 100%;
+  margin-top: 0.6rem;
 }
 
 .middle.security .factor form.remove .passphrase {
