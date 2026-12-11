@@ -106,7 +106,7 @@ func TestVaultDocument_Get(t *testing.T) {
 	must.Eq(t, http.StatusOK, w.Code)
 	body := w.Body.String()
 	must.StrContains(t, body, "<h1>Bank</h1>")
-	must.StrContains(t, body, "No passwords yet")
+	must.StrContains(t, body, "Add the password login for this account.")
 	must.StrContains(t, body, `hx-delete="/vaults/`+string(uid)+`/documents/bank"`)
 	must.StrContains(t, body, "Delete document")
 }

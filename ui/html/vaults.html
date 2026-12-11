@@ -3,28 +3,27 @@
   <section class="page-head">
     <h1>Vaults</h1>
     <p class="lede">
-      Share usernames, passwords, and other documents with your team, friends,
-      or family.
+      Share usernames and passwords with your team or family.
     </p>
   </section>
 
   <section class="panel create">
-    <h2>New vault</h2>
+    <h2>Create new vault</h2>
 
     <form hx-post="/vaults">
       <div class="field">
-        <label for="vault-label">Vault name</label>
+        <label for="vault-label">Name</label>
         <input
           type="text"
           id="vault-label"
           name="label"
-          placeholder="Household Logins"
+          placeholder="Family accounts"
           pattern="[\p{L}\p{M}0-9\s-]+"
           title="letters (including accented), numbers, spaces, and dashes"
           autocomplete="off"
           aria-describedby="vault-label-help"
           required>
-        <p id="vault-label-help" class="field-help">Letters, numbers, spaces, and dashes.</p>
+        <p id="vault-label-help" class="field-help">Give your vault a descriptive name.</p>
       </div>
 
       <div class="form-actions">

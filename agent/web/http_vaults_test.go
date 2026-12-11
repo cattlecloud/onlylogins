@@ -51,7 +51,7 @@ func TestVaults_Get_Empty(t *testing.T) {
 	body := w.Body.String()
 	must.StrContains(t, body, `<div class="middle vaults">`)
 	must.StrContains(t, body, "<h1>Vaults</h1>")
-	must.StrContains(t, body, "<h2>New vault</h2>")
+	must.StrContains(t, body, "<h2>Create new vault</h2>")
 	must.StrContains(t, body, "Create vault")
 	must.StrContains(t, body, "No vaults yet")
 	must.StrNotContains(t, body, `class="vaults-list-items"`)
