@@ -65,7 +65,7 @@ func newSignupRouter(t *testing.T) (*mux.Router, database.Store) {
 		environment: env,
 		html:        ui.Load("login.html"),
 		metrics:     metrics.NewSet(),
-		limiter:     ratelimit.New(33, time.Hour),
+		limiter:     ratelimit.New(ratelimit.WithLimit(33), ratelimit.WithWindow(time.Hour)),
 	})
 
 	return routes, store
@@ -285,7 +285,7 @@ func TestLogin_RateLimited(t *testing.T) {
 	const ip = "203.0.113.7"
 
 	// exhaust the single allowed attempt so the next one is rejected
-	limiter := ratelimit.New(1, time.Hour)
+	limiter := ratelimit.New(ratelimit.WithLimit(1), ratelimit.WithWindow(time.Hour))
 	must.True(t, limiter.Allow(ip))
 
 	metset := metrics.NewSet()

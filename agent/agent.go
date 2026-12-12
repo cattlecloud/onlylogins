@@ -104,7 +104,7 @@ func (l *OnlyLogins) Start(parent scope.C) error {
 	equeue.Start(parent)
 
 	// create rate limit mechanism
-	limits := ratelimit.New(loginRateLimit, loginRateWindow)
+	limits := ratelimit.New(ratelimit.WithLimit(loginRateLimit), ratelimit.WithWindow(loginRateWindow))
 
 	// startup http web application
 	webapp := web.New(l.config.HTTP, &web.Objects{
