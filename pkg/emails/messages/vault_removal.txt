@@ -1,0 +1,10 @@
+You've been removed from a secrets Vault on OnlyLogins.
+
+{{.Remover}} removed you from the vault "{{.Vault}}".
+
+No action is necessary.
+
+{{.BaseURL}}/login
+
+You're getting this message because you were removed from a vault on
+OnlyLogins.
