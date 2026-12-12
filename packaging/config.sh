@@ -7,6 +7,10 @@ set -e
 
 . /usr/share/debconf/confmodule
 
+# Never prompt when a sealed vault already exists. Re-prompting during an
+# upgrade and re-sealing could make previously encrypted data unreadable.
+[ -e /etc/onlylogins/sealed ] && exit 0
+
 db_input high onlylogins/vault-passphrase || true
 db_go || true
 

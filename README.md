@@ -289,6 +289,10 @@ in the event of BIOS or firmware upgrades. If the server does not have a TPM,
 the package installs, but the agent will not start until you configure the
 passphrase manually. See [TPM Operations](#tpm-operations).
 
+Upgrades never change the sealed passphrase. To re-seal it (for example after a
+firmware update), remove `/etc/onlylogins/sealed` and run
+`dpkg-reconfigure onlylogins`, entering the original passphrase.
+
 The package installs the `onlylogins` binary at `/usr/bin/onlylogins`, creates
 a dedicated `onlylogins` service user and adds it to the `tss` group, depends
 on the `memcached` package that ships with Ubuntu (connected over

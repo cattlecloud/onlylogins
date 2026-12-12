@@ -30,42 +30,52 @@ case "$1" in
 
         # Collect the global vault passphrase. It was normally already asked
         # during dpkg-preconfigure; prompt now if it was not.
-        db_get onlylogins/vault-passphrase || true
-        passphrase="$RET"
-
-        if [ -z "$passphrase" ]; then
-            db_input high onlylogins/vault-passphrase || true
-            db_go || true
+        #
+        # Only seal on a fresh install with no existing sealed vault. An
+        # upgrade must never re-prompt or overwrite /etc/onlylogins/sealed;
+        # doing so can make previously encrypted data unreadable. To
+        # intentionally re-seal, remove the sealed blob and run
+        # dpkg-reconfigure onlylogins.
+        if [ ! -e /etc/onlylogins/sealed ]; then
             db_get onlylogins/vault-passphrase || true
             passphrase="$RET"
-        fi
 
-        if [ -n "$passphrase" ]; then
-            if /usr/bin/onlylogins tpm devices | grep -q '/dev/tpmrm0'; then
-                if printf '%s' "$passphrase" | /usr/bin/onlylogins tpm seal \
-                        --device /dev/tpmrm0 \
-                        --output /etc/onlylogins/sealed; then
-                    chown onlylogins:onlylogins /etc/onlylogins/sealed
-                    chmod 0600 /etc/onlylogins/sealed
-                    echo "onlylogins: vault passphrase sealed to TPM."
+            if [ -z "$passphrase" ]; then
+                db_input high onlylogins/vault-passphrase || true
+                db_go || true
+                db_get onlylogins/vault-passphrase || true
+                passphrase="$RET"
+            fi
+
+            # Do not retain the passphrase in the debconf database while the
+            # TPM operation runs.
+            db_reset onlylogins/vault-passphrase || true
+            db_stop
+
+            if [ -n "$passphrase" ]; then
+                if /usr/bin/onlylogins tpm devices | grep -q '/dev/tpmrm0'; then
+                    if printf '%s' "$passphrase" | /usr/bin/onlylogins tpm seal \
+                            --device /dev/tpmrm0 \
+                            --output /etc/onlylogins/sealed; then
+                        chown onlylogins:onlylogins /etc/onlylogins/sealed
+                        chmod 0600 /etc/onlylogins/sealed
+                        echo "onlylogins: vault passphrase sealed to TPM."
+                    else
+                        echo "onlylogins: WARNING: unable to seal the vault passphrase to the TPM." >&2
+                        echo "onlylogins: the agent will not start until you seal it manually:" >&2
+                        echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
+                    fi
                 else
-                    echo "onlylogins: WARNING: unable to seal the vault passphrase to the TPM." >&2
+                    echo "onlylogins: expected TPM device /dev/tpmrm0 not found." >&2
                     echo "onlylogins: the agent will not start until you seal it manually:" >&2
                     echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
                 fi
             else
-                echo "onlylogins: expected TPM device /dev/tpmrm0 not found." >&2
-                echo "onlylogins: the agent will not start until you seal it manually:" >&2
+                echo "onlylogins: no vault passphrase provided; skipping TPM seal." >&2
+                echo "onlylogins: seal it manually before starting the service:" >&2
                 echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
             fi
-        else
-            echo "onlylogins: no vault passphrase provided; skipping TPM seal." >&2
-            echo "onlylogins: seal it manually before starting the service:" >&2
-            echo "onlylogins:   onlylogins tpm seal --device /dev/tpmrm0 --output /etc/onlylogins/sealed" >&2
         fi
-
-        # Do not retain the passphrase in the debconf database.
-        db_reset onlylogins/vault-passphrase || true
 
         # Enable, but do not force-start, the service.
         deb-systemd-invoke enable onlylogins.service || true
