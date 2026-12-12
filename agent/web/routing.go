@@ -423,8 +423,10 @@ func (a *Application) createRoutes(router *mux.Router) {
 	})
 
 	a.handleNormal(router, &vaultMemberHTTP{
-		log:   ulog.New("http/vault/member"),
-		store: a.store,
+		log:      ulog.New("http/vault/member"),
+		store:    a.store,
+		emails:   a.emails,
+		composer: a.composer,
 	})
 
 	a.handleNormal(router, &vaultDocumentsHTTP{

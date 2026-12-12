@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:0;background:#f4eee1;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#4a4030;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4eee1;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+
+          <!-- Brand -->
+          <tr>
+            <td align="center" style="padding:0 0 24px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <svg width="24" height="24" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" style="display:block;" aria-hidden="true" focusable="false">
+                      <path d="M512 85.333333c-117.333333 0-213.333333 96-213.333333 213.333334v85.333333h85.333333v-85.333333c0-70.4 57.6-128 128-128s128 57.6 128 128v85.333333h85.333333v-85.333333c0-117.333333-96-213.333333-213.333333-213.333334z" fill="#1a140b" />
+                      <path d="M768 938.666667H256c-46.933333 0-85.333333-38.4-85.333333-85.333334V469.333333c0-46.933333 38.4-85.333333 85.333333-85.333333h512c46.933333 0 85.333333 38.4 85.333333 85.333333v384c0 46.933333-38.4 85.333333-85.333333 85.333334z" fill="#e09a3a" />
+                      <path d="M512 661.333333m-64 0a64 64 0 1 0 128 0 64 64 0 1 0-128 0Z" fill="#8f5a14" />
+                    </svg>
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#1a140b;"><span style="color:#d68a2c;">O</span>nlyLogins</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Card -->
+          <tr>
+            <td style="background:#ffffff;border:1px solid #e6dcc3;border-radius:10px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="padding:36px 40px;">
+                    <h1 style="margin:0 0 16px;font-size:22px;line-height:1.2;font-weight:700;color:#1a140b;">You've been removed from a secrets Vault</h1>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#4a4030;">
+                      <strong style="color:#1a140b;">{{.Remover}}</strong> removed you from the vault
+                      <strong style="color:#1a140b;">{{.Vault}}</strong> on OnlyLogins.
+                    </p>
+                    <p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#4a4030;">
+                      No action is necessary.
+                    </p>
+                    <p style="margin:24px 0 0;">
+                      <a href="{{.BaseURL}}/login" style="display:inline-block;padding:12px 20px;background:#e09a3a;color:#1a140b;text-decoration:none;border-radius:6px;font-size:15px;font-weight:600;">Log in</a>
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td align="center" style="padding:20px 0 0;">
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#7a6b55;">
+                You're getting this message because you were removed from a vault on OnlyLogins.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

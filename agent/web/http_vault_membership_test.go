@@ -18,6 +18,7 @@ import (
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
 	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -315,16 +316,11 @@ func TestVault_AcceptInvitation(t *testing.T) {
 	must.Len(t, 0, invitations)
 }
 
-func TestVault_RemoveMember(t *testing.T) {
-	t.Parallel()
+// addVaultMember makes member a member of the given vault via invite + accept
+// at the database layer.
+func addVaultMember(t *testing.T, store database.Store, cypher mocks.TestCypher, uid records.VaultsUnique, member users.Identity) {
+	t.Helper()
 
-	store := mockdb.Open(t)
-	cypher := mocks.NewTestCypher()
-	uid := createVault(t, store, cypher)
-
-	bobID, _ := newPassphraseUser(t, store, "bob", "bob-passphrase-123")
-
-	// make bob a member via invite + accept at the database layer
 	ctx, cancel := scope.TTL(testwait)
 	defer cancel()
 
@@ -337,25 +333,42 @@ func TestVault_RemoveMember(t *testing.T) {
 	must.NoError(t, store.Vaults().Invite(ctx, &sitecontent.InviteMemberRequest{
 		Vault:      uid,
 		Inviter:    mocks.Nobody,
-		Invitee:    bobID,
+		Invitee:    member,
 		Role:       records.VaultRoleMember,
 		WrappedKey: serverWrapped,
 	}))
-	invitations, ierr := store.Vaults().Invitations(ctx, bobID)
+	invitations, ierr := store.Vaults().Invitations(ctx, member)
 	must.NoError(t, ierr)
+	must.Len(t, 1, invitations)
 	acceptedVK, aerr := encrypt.Unwrap(invitations[0].WrappedKey, cypher.Cypher())
 	must.NoError(t, aerr)
-	bobWrapped, werr := encrypt.Wrap(acceptedVK, cypher.Cypher())
+	memberWrapped, werr := encrypt.Wrap(acceptedVK, cypher.Cypher())
 	must.NoError(t, werr)
 	must.NoError(t, store.Vaults().Accept(ctx, &sitecontent.AcceptInvitationRequest{
 		Invitation: invitations[0].ID,
-		Invitee:    bobID,
-		WrappedKey: bobWrapped,
+		Invitee:    member,
+		WrappedKey: memberWrapped,
 	}))
+}
+
+func TestVault_RemoveMember(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	bobID, _ := newPassphraseUser(t, store, "bob", "bob-passphrase-123")
+	addVaultMember(t, store, cypher, uid, bobID)
+
+	ctx, cancel := scope.TTL(testwait)
+	defer cancel()
 
 	handler := &vaultMemberHTTP{
-		log:   ulog.New("test"),
-		store: store,
+		log:      ulog.New("test"),
+		store:    store,
+		emails:   emails.New(metrics.NewSet(), emails.Null()),
+		composer: &messages.Composer{From: "no-reply@onlylogins.net", BaseURL: "https://onlylogins.net"},
 	}
 	scache := mocks.NewSessions()
 	ss := session(handler, scache)
@@ -377,4 +390,95 @@ func TestVault_RemoveMember(t *testing.T) {
 	must.NoError(t, merr)
 	must.Len(t, 1, members)
 	must.Eq(t, "_nobody", members[0].Username)
+}
+
+func TestVault_RemoveMember_Email(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	bobID := newNotifiableUser(t, store, "bob")
+	addVaultMember(t, store, cypher, uid, bobID)
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	ctx, cancel := scope.WithCancel(t.Context())
+	defer cancel()
+	q.Start(ctx)
+
+	handler := &vaultMemberHTTP{
+		log:    ulog.New("test"),
+		store:  store,
+		emails: q,
+		composer: &messages.Composer{
+			From:    "no-reply@onlylogins.net",
+			BaseURL: "https://onlylogins.net",
+		},
+	}
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}/members/{username}", ss).Methods(http.MethodDelete)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestDelete(t, "/vaults/"+string(uid)+"/members/bob", cookie)
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+	must.Eq(t, http.StatusFound, w.Code)
+
+	select {
+	case m := <-sent:
+		msg, ok := m.(*libemail.HTMLEmail)
+		must.True(t, ok)
+		must.Eq(t, []string{"bob@example.com"}, msg.To)
+		must.Eq(t, "You've been removed from a vault on OnlyLogins", msg.Subject)
+		must.StrContains(t, msg.TextBody, "https://onlylogins.net/login")
+		must.StrNotContains(t, msg.TextBody, "/vaults/")
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the removal email")
+	}
+}
+
+func TestVault_RemoveMember_EmailDisabled(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	bobID, _ := newPassphraseUser(t, store, "bob", "bob-passphrase-123")
+	addVaultMember(t, store, cypher, uid, bobID)
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	handler := &vaultMemberHTTP{
+		log:    ulog.New("test"),
+		store:  store,
+		emails: q,
+		composer: &messages.Composer{
+			From:    "no-reply@onlylogins.net",
+			BaseURL: "https://onlylogins.net",
+		},
+	}
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}/members/{username}", ss).Methods(http.MethodDelete)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestDelete(t, "/vaults/"+string(uid)+"/members/bob", cookie)
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+	must.Eq(t, http.StatusFound, w.Code)
+
+	// notifications are disabled, so no email is queued
+	must.Eq(t, 0, len(sent))
 }
