@@ -43,6 +43,7 @@ contents:
 scripts:
   postinstall: packaging/postinst.sh
   preremove: packaging/prerm.sh
+  postremove: packaging/postrm.sh
 
 deb:
   scripts:
