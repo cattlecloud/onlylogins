@@ -1,0 +1,10 @@
+You've been invited to a secrets Vault on OnlyLogins.
+
+{{.Inviter}} invited you to join the vault "{{.Vault}}".
+
+Log in to your account to accept or reject the invitation.
+
+{{.BaseURL}}/login
+
+You're getting this message because someone invited you to a vault on
+OnlyLogins.

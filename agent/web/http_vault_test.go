@@ -16,10 +16,13 @@ import (
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
 	"cattlecloud.net/onlylogins/pkg/codes"
+	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
+	"github.com/VictoriaMetrics/metrics"
 	"github.com/gorilla/mux"
 	"github.com/shoenig/test/must"
 )
@@ -54,6 +57,8 @@ func newVaultHandler(t *testing.T, store database.Store, cypher encrypt.Cypher) 
 		log:         ulog.New("test"),
 		store:       store,
 		cypher:      cypher,
+		emails:      emails.New(metrics.NewSet(), emails.Null()),
+		composer:    &messages.Composer{From: "no-reply@onlylogins.net", BaseURL: "https://onlylogins.net"},
 		environment: env,
 		html:        ui.Load("vault.html"),
 	}
