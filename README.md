@@ -283,7 +283,7 @@ apt install ./onlylogins_X.Y.Z_amd64.deb
 
 The installation process will prompt for a global vault passphrase, which must
 be in UUIDv4 format. The key is sealed to the server's TPM and produces the
-encryption file at `/etc/onlylogins/sealed`. Keep a paper copy this passphrase
+encryption file at `/etc/onlylogins/sealed`. Keep a paper copy of this passphrase
 so that you can do a TPM re-seal procedure to recreate that encrypted file
 in the event of BIOS or firmware upgrades. If the server does not have a TPM,
 the package installs, but the agent will not start until you configure the
