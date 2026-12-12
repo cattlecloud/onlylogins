@@ -285,7 +285,7 @@ func (s *vaultsql) Invite(ctx scope.C, request *sitecontent.InviteMemberRequest)
 	}
 	defer done()
 
-	// the inviter must be an owner of the vault
+	// the inviter must be an owner of the vault, and cannot invite themself
 	const statement = `
 	insert into vault_invitations (vaults_id, users_id, roles_id, wrapped_key)
 	select v.id, ?, ?, ?
@@ -294,7 +294,8 @@ func (s *vaultsql) Invite(ctx scope.C, request *sitecontent.InviteMemberRequest)
 	where
 		v.uid = ? and
 		vm.users_id = ? and
-		vm.roles_id = ?`
+		vm.roles_id = ? and
+		? != ?`
 
 	if err := s.ldb.Exec(ctx, tx, litesql.ExpectOne, statement,
 		request.Invitee,
@@ -303,6 +304,8 @@ func (s *vaultsql) Invite(ctx scope.C, request *sitecontent.InviteMemberRequest)
 		request.Vault,
 		request.Inviter,
 		records.VaultRoleOwner,
+		request.Inviter,
+		request.Invitee,
 	); err != nil {
 		return fmt.Errorf("unable to invite member: %w", err)
 	}

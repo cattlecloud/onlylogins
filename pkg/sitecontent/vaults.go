@@ -166,6 +166,10 @@ func (r *InviteMemberRequest) Validate() error {
 		return errors.New("invitee must be set")
 	}
 
+	if r.Inviter == r.Invitee {
+		return errors.New("cannot invite yourself")
+	}
+
 	if r.Role != records.VaultRoleOwner && r.Role != records.VaultRoleMember {
 		return errors.New("role must be owner or member")
 	}

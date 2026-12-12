@@ -6,6 +6,8 @@ package sitecontent
 import (
 	"testing"
 
+	"cattlecloud.net/onlylogins/database/records"
+	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/test/must"
 )
 
@@ -73,5 +75,39 @@ func TestUpdateVaultWeblinkRequest_Validate(t *testing.T) {
 		err := r.Validate()
 		must.NoError(t, err)
 		must.Eq(t, "https://example.com", r.URL)
+	})
+}
+
+func TestInviteMemberRequest_Validate(t *testing.T) {
+	t.Parallel()
+
+	key := conceal.NewBytes([]byte("wrapped-key"))
+
+	for _, tc := range []struct {
+		name string
+		r    *InviteMemberRequest
+	}{
+		{"nil", nil},
+		{"missing vault", &InviteMemberRequest{Inviter: 1, Invitee: 2, Role: records.VaultRoleMember, WrappedKey: key}},
+		{"missing inviter", &InviteMemberRequest{Vault: "vault-uid", Invitee: 2, Role: records.VaultRoleMember, WrappedKey: key}},
+		{"missing invitee", &InviteMemberRequest{Vault: "vault-uid", Inviter: 1, Role: records.VaultRoleMember, WrappedKey: key}},
+		{"self invite", &InviteMemberRequest{Vault: "vault-uid", Inviter: 1, Invitee: 1, Role: records.VaultRoleMember, WrappedKey: key}},
+		{"invalid role", &InviteMemberRequest{Vault: "vault-uid", Inviter: 1, Invitee: 2, Role: 99, WrappedKey: key}},
+		{"missing key", &InviteMemberRequest{Vault: "vault-uid", Inviter: 1, Invitee: 2, Role: records.VaultRoleMember}},
+	} {
+		t.Run(tc.name+" is rejected", func(t *testing.T) {
+			must.Error(t, tc.r.Validate())
+		})
+	}
+
+	t.Run("valid request is accepted", func(t *testing.T) {
+		r := &InviteMemberRequest{
+			Vault:      "vault-uid",
+			Inviter:    1,
+			Invitee:    2,
+			Role:       records.VaultRoleMember,
+			WrappedKey: key,
+		}
+		must.NoError(t, r.Validate())
 	})
 }
