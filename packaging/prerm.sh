@@ -6,15 +6,15 @@
 set -e
 
 case "$1" in
-    remove|deconfigure)
+    remove)
         if [ -d /run/systemd/system ]; then
-            deb-systemd-invoke stop onlylogins.service || true
-            deb-systemd-invoke disable onlylogins.service || true
+            deb-systemd-invoke stop onlylogins.service >/dev/null || true
         fi
     ;;
 
-    upgrade|failed-upgrade)
-        # nothing to do; systemd restarts the unit after an upgrade
+    upgrade|deconfigure|failed-upgrade)
+        # Leave the running service alone. postinst restarts a running unit
+        # after the new files are installed.
     ;;
 
     *)
