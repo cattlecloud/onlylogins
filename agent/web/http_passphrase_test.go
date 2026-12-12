@@ -37,7 +37,7 @@ func newPassphraseHandler(t *testing.T, store database.Store) (*mocks.Sessions, 
 		session: scache,
 		html:    ui.Load("passphrase.html"),
 		metrics: metrics.NewSet(),
-		limiter: ratelimit.New(33, time.Hour),
+		limiter: ratelimit.New(ratelimit.WithLimit(33), ratelimit.WithWindow(time.Hour)),
 	}
 
 	return scache, session(handler, scache)
@@ -292,7 +292,7 @@ func TestPassphrase_RateLimited(t *testing.T) {
 	const ip = "203.0.113.7"
 
 	// exhaust the single allowed attempt so the next one is rejected
-	limiter := ratelimit.New(1, time.Hour)
+	limiter := ratelimit.New(ratelimit.WithLimit(1), ratelimit.WithWindow(time.Hour))
 	must.True(t, limiter.Allow(ip))
 
 	store := mockdb.Open(t)

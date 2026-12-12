@@ -49,7 +49,7 @@ func newLoginShared(store database.Store, pstore *tokens.Store[users.PendingLogi
 		metrics:     metrics.NewSet(),
 		emails:      emails.New(metrics.NewSet(), emails.Null()),
 		composer:    &messages.Composer{From: "no-reply@onlylogins.net", BaseURL: "https://onlylogins.net"},
-		limiter:     ratelimit.New(33, time.Hour),
+		limiter:     ratelimit.New(ratelimit.WithLimit(33), ratelimit.WithWindow(time.Hour)),
 		logins:      pstore,
 	}
 }
