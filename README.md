@@ -302,6 +302,11 @@ Before starting the service, edit `/etc/onlylogins/config.toml` and set the
 `[runtime].domain` and `[http].advertise` values to your public domain. Adjust
 any other configuration as needed.
 
+`apt remove onlylogins` keeps the database and sealed passphrase so a reinstall
+can resume. `apt purge onlylogins` is destructive and deletes the sealed
+passphrase, the database and snapshots under `/var/lib/onlylogins`, and the
+`onlylogins` user and group.
+
 You will need to install and configure a reverse proxy of your choice, ideally
 one that automatically manages TLS certificates, such as
 [Caddy](https://caddyserver.com).
