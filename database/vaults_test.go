@@ -176,6 +176,46 @@ func TestVaults_RemoveMember(t *testing.T) {
 	must.Eq(t, "owner@example.com", members[0].Email)
 }
 
+func TestVaults_InviteSelf(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	v := db.Vaults()
+	server := mocks.NewTestCypher()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	// the owner cannot invite themself
+	serverWrapped, werr := encrypt.Wrap(vk, server.Cypher())
+	must.NoError(t, werr)
+	ierr := v.Invite(ctx, &sitecontent.InviteMemberRequest{
+		Vault:      uid,
+		Inviter:    owner,
+		Invitee:    owner,
+		Role:       records.VaultRoleOwner,
+		WrappedKey: serverWrapped,
+	})
+	must.Error(t, ierr)
+
+	// no invitation was created
+	invitations, ierr := v.Invitations(ctx, owner)
+	must.NoError(t, ierr)
+	must.Len(t, 0, invitations)
+}
+
 func TestVaults_DeleteDocument(t *testing.T) {
 	t.Parallel()
 
