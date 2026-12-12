@@ -10,7 +10,7 @@ name: onlylogins
 arch: amd64
 platform: linux
 version: ${VERSION}
-version_schema: none
+version_schema: semver
 section: web
 priority: optional
 maintainer: CattleCloud LLC <seth@cattlecloud.net>
