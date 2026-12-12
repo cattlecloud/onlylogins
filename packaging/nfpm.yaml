@@ -29,6 +29,7 @@ depends:
   - tpm-udev
   - adduser
   - debconf
+  - init-system-helpers
 
 contents:
   - src: .bin/onlylogins

@@ -77,8 +77,24 @@ case "$1" in
             fi
         fi
 
-        # Enable, but do not force-start, the service.
-        deb-systemd-invoke enable onlylogins.service || true
+        # Refresh systemd's copy of the unit; only meaningful on a live system.
+        if [ -d /run/systemd/system ]; then
+            systemctl --system daemon-reload >/dev/null || true
+
+            # Enable on first install only. was-enabled honours an admin's
+            # `systemctl disable` on upgrades instead of re-enabling.
+            if deb-systemd-helper --quiet was-enabled onlylogins.service; then
+                deb-systemd-helper enable onlylogins.service >/dev/null || true
+            else
+                deb-systemd-helper update-state onlylogins.service >/dev/null || true
+            fi
+
+            # Restart a running unit so it picks up the new binary after an
+            # upgrade or reconfigure. A stopped unit stays stopped.
+            if [ -n "${2:-}" ]; then
+                deb-systemd-invoke try-restart onlylogins.service >/dev/null || true
+            fi
+        fi
     ;;
 
     abort-upgrade|abort-remove|abort-deconfigure)
