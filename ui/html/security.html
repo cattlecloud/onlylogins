@@ -68,7 +68,11 @@
 
   <section class="panel" id="security-add">
     <h2>Add an authenticator</h2>
-    <form hx-post="/internal/factors/add" hx-target="#security-add" hx-swap="outerHTML">
+    <form
+      hx-post="/internal/factors/add"
+      hx-target="#security-add"
+      hx-swap="outerHTML"
+      autocomplete="off">
       <div class="field">
         <label for="security-label">Nickname</label>
         <input
@@ -76,6 +80,11 @@
           id="security-label"
           name="label"
           placeholder="e.g. My iPhone"
+          autocomplete="off"
+          data-1p-ignore
+          data-lpignore="true"
+          data-form-type="other"
+          data-bwignore="true"
           maxlength="31"
           required>
       </div>

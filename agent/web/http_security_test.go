@@ -253,4 +253,5 @@ func TestSecurityHTTP_RendersPage(t *testing.T) {
 	body := w.Body.String()
 	must.StrContains(t, body, "Authenticators")
 	must.StrContains(t, body, "Add an authenticator")
+	must.StrContains(t, body, `autocomplete="off"`)
 }
