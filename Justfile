@@ -43,6 +43,7 @@ vet:
 lint: vet
     $GOBIN/golangci-lint --config $scripts/golangci.yaml run
     shellcheck $scripts/*.sh
+    shellcheck -e SC1091 packaging/*.sh
 
 # tidy up Go modules
 [group('build')]
