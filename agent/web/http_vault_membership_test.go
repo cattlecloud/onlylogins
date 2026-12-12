@@ -13,13 +13,19 @@ import (
 
 	"cattlecloud.net/go/scope"
 	"cattlecloud.net/go/ulog"
+	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/database/records"
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
+	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
+	"cattlecloud.net/onlylogins/pkg/users"
+	"github.com/VictoriaMetrics/metrics"
 	"github.com/gorilla/mux"
+	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/test/must"
+	"oss.indeed.com/go/libemail"
 )
 
 func TestVault_InviteMember(t *testing.T) {
@@ -58,6 +64,122 @@ func TestVault_InviteMember(t *testing.T) {
 	must.Len(t, 1, invitations)
 	must.Eq(t, uid, invitations[0].Vault)
 	must.Eq(t, records.VaultRoleMember, invitations[0].Role)
+}
+
+// newNotifiableUser creates a user who has security notifications enabled.
+func newNotifiableUser(t *testing.T, store database.Store, username string) users.Identity {
+	t.Helper()
+
+	ctx, cancel := scope.TTL(testwait)
+	defer cancel()
+
+	salt := encrypt.Salt()
+	pass := conceal.New(username + "-passphrase-123")
+	key := encrypt.DeriveKey(pass, salt)
+	verifier := encrypt.MakeVerifier(key)
+
+	id, err := store.Users().Create(ctx, &users.CreateUserRequest{
+		Email:         username + "@example.com",
+		Username:      username,
+		Salt:          salt,
+		Passphrase:    pass,
+		Notifications: true,
+	}, verifier)
+	must.NoError(t, err)
+	must.Positive(t, id)
+	return id
+}
+
+func TestVault_InviteMember_Email(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	bobID := newNotifiableUser(t, store, "bob")
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	ctx, cancel := scope.WithCancel(t.Context())
+	defer cancel()
+	q.Start(ctx)
+
+	handler := newVaultHandler(t, store, cypher.Cypher())
+	handler.emails = q
+
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}", ss).Methods(http.MethodPost)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestPost(t, "/vaults/"+string(uid), cookie, url.Values{
+		"username": {"bob"},
+		"role":     {"2"},
+	})
+	request.AddCookie(cypher.Cookie())
+
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+	must.Eq(t, http.StatusFound, w.Code)
+
+	select {
+	case m := <-sent:
+		msg, ok := m.(*libemail.HTMLEmail)
+		must.True(t, ok)
+		must.Eq(t, []string{"bob@example.com"}, msg.To)
+		must.Eq(t, "You've been invited to a vault on OnlyLogins", msg.Subject)
+		must.StrContains(t, msg.TextBody, "https://onlylogins.net/login")
+		must.StrNotContains(t, msg.TextBody, "/vaults/")
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the invitation email")
+	}
+
+	// the invitation still exists for bob
+	invitations, err := store.Vaults().Invitations(t.Context(), bobID)
+	must.NoError(t, err)
+	must.Len(t, 1, invitations)
+}
+
+func TestVault_InviteMember_EmailDisabled(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	newPassphraseUser(t, store, "bob", "bob-passphrase-123")
+
+	sent := make(chan libemail.Message, 1)
+	q := emails.New(metrics.NewSet(), &recordingSender{sent: sent})
+
+	handler := newVaultHandler(t, store, cypher.Cypher())
+	handler.emails = q
+
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}", ss).Methods(http.MethodPost)
+
+	cookie := ss.Sessions.Create(mocks.Nobody, 1*time.Minute)
+
+	request := requestPost(t, "/vaults/"+string(uid), cookie, url.Values{
+		"username": {"bob"},
+		"role":     {"2"},
+	})
+	request.AddCookie(cypher.Cookie())
+
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, request)
+	must.Eq(t, http.StatusFound, w.Code)
+
+	// notifications are disabled, so no email is queued
+	must.Eq(t, 0, len(sent))
 }
 
 func TestVault_Invite_UnknownUser(t *testing.T) {

@@ -20,6 +20,8 @@ import (
 	"cattlecloud.net/onlylogins/agent/web/pages"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/database/records"
+	"cattlecloud.net/onlylogins/pkg/emails"
+	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
@@ -38,6 +40,8 @@ type vaultHTTP struct {
 	log         *ulog.Log
 	store       database.Store
 	cypher      encrypt.Cypher
+	emails      *emails.Queue
+	composer    *messages.Composer
 	environment runtime.Environment
 	html        *template.Template
 }
@@ -204,7 +208,24 @@ func (h *vaultHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Request) er
 		return abort(h.log, w, ierr)
 	}
 
+	// notify the invitee by email; failures must not affect the invitation
+	h.emailInvite(ctx, session.Identity(), invitee, vault.Label)
+
 	return htmx.SetRedirect(w, "/vaults/"+string(uid))
+}
+
+func (h *vaultHTTP) emailInvite(ctx scope.C, inviter, invitee users.Identity, label string) {
+	rx, err := h.store.Users().Lookup(ctx, invitee)
+	if err != nil || !rx.Notifications {
+		return
+	}
+
+	tx, err := h.store.Users().Lookup(ctx, inviter)
+	if err != nil {
+		return
+	}
+
+	h.emails.Submit(h.composer.VaultInvite(rx.Email, tx.Username, label))
 }
 
 func (h *vaultHTTP) vault(r *http.Request) records.VaultsUnique {

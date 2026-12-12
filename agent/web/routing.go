@@ -410,6 +410,8 @@ func (a *Application) createRoutes(router *mux.Router) {
 		log:         ulog.New("http/vault"),
 		store:       a.store,
 		cypher:      a.cypher,
+		emails:      a.emails,
+		composer:    a.composer,
 		environment: a.environment,
 		html:        ui.Load("vault.html"),
 	})
