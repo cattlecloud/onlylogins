@@ -19,12 +19,6 @@ case "$1" in
                 --shell /usr/sbin/nologin onlylogins
         fi
 
-        # Grant TPM access via the tss group, provided by the tpm-udev package.
-        if getent group tss >/dev/null 2>&1 && \
-                ! id -nG onlylogins 2>/dev/null | grep -qw tss; then
-            usermod -aG tss onlylogins
-        fi
-
         # Ensure the state directory exists and is owned by the service user.
         install -d -o onlylogins -g onlylogins -m 0700 /var/lib/onlylogins
 

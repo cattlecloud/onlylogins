@@ -8,17 +8,21 @@ Wants=memcached.service
 Type=exec
 User=onlylogins
 Group=onlylogins
+SupplementaryGroups=tss
 ExecStart=/usr/bin/onlylogins agent -c /etc/onlylogins/config.toml
 Restart=on-failure
 RestartSec=5s
 
 StateDirectory=onlylogins
+StateDirectoryMode=0700
 RuntimeDirectory=onlylogins
+RuntimeDirectoryMode=0750
 
 UMask=0077
 NoNewPrivileges=true
+CapabilityBoundingSet=
 PrivateTmp=true
-ProtectSystem=full
+ProtectSystem=strict
 ProtectHome=true
 ProtectKernelTunables=true
 ProtectKernelModules=true
