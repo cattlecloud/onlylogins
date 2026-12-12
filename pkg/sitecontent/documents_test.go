@@ -20,7 +20,7 @@ func TestValidatePassword(t *testing.T) {
 
 	t.Run("whitespace only is accepted", func(t *testing.T) {
 		// Whitespace can legitimately be part of a password secret and
-		// must not be dropped silently — a literal whitespace-only
+		// must not be dropped silently; a literal whitespace-only
 		// password is therefore a valid (if unlikely) value.
 		err := ValidatePassword("   ")
 		must.NoError(t, err)

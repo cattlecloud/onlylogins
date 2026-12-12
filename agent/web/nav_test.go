@@ -66,7 +66,7 @@ func TestNav_moderate_link_for_admin(t *testing.T) {
 	body := navFor(t, store, uid)
 
 	must.StrContains(t, body, `href="/moderate"`)
-	must.StrContains(t, body, `>mod</a>`)
+	must.StrContains(t, body, `>Moderation</a>`)
 }
 
 func TestNav_no_moderate_link_for_normal_user(t *testing.T) {

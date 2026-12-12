@@ -1,44 +1,55 @@
 /*
  * OnlyLogins design system.
  *
- * One warm ink-and-brass palette, one type scale, one set of control styles.
- * Pages add layout only; they should not redefine buttons, fields, or focus.
+ * Dark roast, cream ink, brass accent. Flat surfaces, 1px rules, and a
+ * compact spacing scale. Pages add layout only; they should not redefine
+ * buttons, fields, or focus.
  */
 
 :root {
   color-scheme: dark;
 
   /* Surfaces */
-  --bg: #14110c;
-  --surface: #1c1710;
-  --surface-raised: #241e15;
-  --input: #13100b;
+  --bg: #16120c;
+  --surface: #1f1a13;
+  --surface-raised: #292217;
+  --input: #100d09;
 
   /* Ink */
-  --text: #eee5d4;
-  --text-muted: #b3a68f;
-  --primary: #e09a3a;
-  --primary-hover: #ecaa54;
+  --text: #f0e6d2;
+  --text-muted: #b8a98f;
+  --primary: #e0a04a;
+  --primary-hover: #efb463;
   --primary-ink: #1a140b;
   --brand-accent: #d68a2c;
   --danger: #e58a70;
   --danger-solid: #8f3b2a;
-  --success: #86b795;
+  --success: #8fb08f;
 
   /* Structure */
-  --border: #3a3124;
-  --border-strong: #7a6b55;
+  --border: #3d3427;
+  --border-strong: #857258;
 
   /* Type */
-  --font-sans: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, "Cascadia Code", "Courier New", monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Helvetica Neue", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas,
+    "Liberation Mono", monospace;
 
-  /* Shape */
+  /* Shape: controls 6px, panels 10px, large cards 12px */
   --radius-sm: 6px;
   --radius: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 999px;
+  --radius-lg: 12px;
+
+  /* Spacing: 4 / 8 / 12 / 16 / 24 / 32 */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
 }
+
 *,
 *::before,
 *::after {
@@ -76,8 +87,9 @@ h3,
 h4 {
   margin: 0;
   color: var(--text);
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.2;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
@@ -144,9 +156,9 @@ button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 2.5rem;
-  padding: 0 1.15rem;
+  padding: 0 var(--space-4);
   font: inherit;
   font-size: 0.95rem;
   font-weight: 600;
@@ -180,7 +192,7 @@ button:active,
 .btn-secondary:active,
 .btn-quiet:active,
 .btn-danger:active {
-  transform: scale(0.98);
+  opacity: 0.85;
 }
 
 button:disabled,
@@ -190,10 +202,6 @@ button:disabled,
   border-color: var(--border);
   cursor: default;
   opacity: 1;
-}
-
-button:disabled:active {
-  transform: none;
 }
 
 /* Secondary: outlined, used beside a primary action. */
@@ -215,7 +223,7 @@ button:disabled:active {
 .btn-quiet,
 .button-quiet {
   min-height: 2rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   color: var(--primary);
   background: transparent;
   border-color: transparent;
@@ -247,7 +255,7 @@ button:disabled:active {
   align-items: center;
   justify-content: center;
   min-height: 2.25rem;
-  padding: 0 0.9rem;
+  padding: 0 var(--space-3);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
@@ -273,7 +281,7 @@ button:disabled:active {
   align-items: center;
   justify-content: center;
   min-height: 2.25rem;
-  padding: 0 0.9rem;
+  padding: 0 var(--space-3);
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
@@ -303,8 +311,8 @@ input[type="number"],
 select,
 textarea {
   width: 100%;
-  min-height: 2.6rem;
-  padding: 0.6rem 0.8rem;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-3);
   font: inherit;
   font-size: 1rem;
   line-height: 1.4;
@@ -364,7 +372,7 @@ textarea {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .field > label,
@@ -387,12 +395,11 @@ textarea {
 #error,
 .error {
   display: block;
-  margin-top: 0.75rem;
-  padding: 0.6rem 0.8rem;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   color: var(--danger);
   background: rgba(229, 138, 112, 0.1);
   border: 1px solid rgba(229, 138, 112, 0.4);
-  border-left-width: 3px;
   border-radius: var(--radius-sm);
   font-size: 0.9rem;
 }
@@ -407,24 +414,24 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1.75rem;
+  padding: var(--space-5);
 }
 
 .panel > h1,
 .panel > h2 {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-2);
 }
 
 /* Shared page furniture */
 .page-head {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: var(--space-2);
 }
 
 .page-head h1 {
   font-size: clamp(1.6rem, 3vw, 2rem);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .page-head p {
@@ -437,8 +444,8 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.35rem;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
   font-size: 0.9rem;
 }
 
@@ -483,8 +490,8 @@ details > summary::-webkit-details-marker {
 /* Icon picker: a grid of selectable SVG icons, used for folder icons. */
 .icon-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   border: none;
@@ -492,7 +499,7 @@ details > summary::-webkit-details-marker {
 
 .icon-picker legend {
   grid-column: 1 / -1;
-  margin-bottom: 0.4rem;
+  margin-bottom: var(--space-1);
   padding: 0;
   color: var(--text);
   font-size: 0.9rem;
@@ -505,10 +512,10 @@ details > summary::-webkit-details-marker {
   align-items: center;
   justify-content: center;
   aspect-ratio: 1 / 1;
-  padding: 0.5rem;
-  background: var(--input);
+  padding: var(--space-2);
+  background: transparent;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
@@ -531,8 +538,8 @@ details > summary::-webkit-details-marker {
 }
 
 .icon-option img {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
   filter: invert(1);
   opacity: 0.65;
   transition: opacity 140ms ease;
@@ -554,17 +561,10 @@ details > summary::-webkit-details-marker {
 .icon-option:has(input[type="radio"]:checked)::after {
   content: "\2713";
   position: absolute;
-  top: 0.2rem;
-  right: 0.3rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--primary-ink);
-  background: var(--primary);
-  border-radius: var(--radius-pill);
-  font-size: 0.7rem;
+  top: 0;
+  right: var(--space-1);
+  color: var(--primary);
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -576,13 +576,17 @@ details > summary::-webkit-details-marker {
 
 @media (max-width: 560px) {
   .icon-picker {
-    grid-template-columns: repeat(auto-fill, minmax(3.75rem, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+    gap: var(--space-2);
   }
 
   .icon-option img {
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .panel {
+    padding: var(--space-4);
   }
 }
 
@@ -602,9 +606,9 @@ details > summary::-webkit-details-marker {
 .skip-link {
   position: absolute;
   top: -100%;
-  left: 1rem;
+  left: var(--space-4);
   z-index: 10;
-  padding: 0.6rem 1rem;
+  padding: var(--space-2) var(--space-3);
   color: var(--primary-ink);
   background: var(--primary);
   border-radius: var(--radius-sm);
@@ -613,7 +617,7 @@ details > summary::-webkit-details-marker {
 }
 
 .skip-link:focus-visible {
-  top: 0.75rem;
+  top: var(--space-3);
 }
 
 .tabular {
@@ -628,15 +632,5 @@ details > summary::-webkit-details-marker {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-
-  button:active,
-  .button-cta:active,
-  .button-link:active,
-  .btn:active,
-  .btn-secondary:active,
-  .btn-quiet:active,
-  .btn-danger:active {
-    transform: none;
   }
 }

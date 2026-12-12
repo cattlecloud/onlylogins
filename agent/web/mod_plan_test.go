@@ -42,7 +42,7 @@ func TestModPlan_Get(t *testing.T) {
 
 	body := w.Body.String()
 	must.StrContains(t, body, `<div class="modpage plan">`)
-	must.StrContains(t, body, `plan - free`)
+	must.StrContains(t, body, `Plan: free`)
 	must.StrContains(t, body, `name="docs_limit"`)
 	must.StrContains(t, body, `value="256"`)
 	must.StrNotContains(t, body, `plan updated`)
