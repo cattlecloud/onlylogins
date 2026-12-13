@@ -35,6 +35,7 @@ RestrictRealtime=true
 RestrictNamespaces=true
 LockPersonality=true
 MemoryDenyWriteExecute=true
+MemorySwapMax=0
 
 [Install]
 WantedBy=multi-user.target
