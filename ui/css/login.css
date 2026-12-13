@@ -73,6 +73,7 @@ main {
 main.verify {
   grid-template-columns: minmax(0, 1fr);
   max-width: 480px;
+  margin-inline: auto;
 }
 
 main.verify .card {
