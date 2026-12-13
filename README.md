@@ -361,6 +361,11 @@ to your configuration file.
 onlylogins agent -c ./hack/dev.toml
 ```
 
+When running the agent under systemd, set `MemorySwapMax=0` in the service unit
+so the process memory is never swapped out. This prevents any in-memory secrets
+from being written to disk. The unit installed by the APT package already sets
+this.
+
 #### HTTP or Unix Socket
 
 The agent serves plain HTTP over TCP on a configured address + port. This is
