@@ -159,9 +159,6 @@ stripe listen --all-snapshot --forward-to localhost:3000/api/stripe/webhooks
 
 #### Releasing
 
-You'll need [envy](https://github.com/shoenig/envy) for managing environment
-variables, which is not included with `just init`.
-
 Create a new artifact for the next patch version.
 
 ```shell

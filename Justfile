@@ -68,6 +68,7 @@ init:
     go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
     go install github.com/shoenig/taggit@v1.5.0
     go install github.com/shoenig/fields@v0.3.1
+    go install github.com/shoenig/envy@v0.4.3
 
 # start memcached instance for local development
 [group('memcached')]
@@ -96,7 +97,7 @@ db-reset config:
 # deploy artifact
 [group('deploy')]
 deploy host:
-    HOST={{host}} envy exec gh-cattle $scripts/deploy.sh
+    HOST={{host}} $GOBIN/envy exec gh-cattle $scripts/deploy.sh
 
 # create release artifact
 [group('deploy')]
