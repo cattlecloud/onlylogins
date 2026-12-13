@@ -4,10 +4,10 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding-left: 248px;
+  padding-left: 211px;
 }
 
-/* Sidebar: 240-260px, solid, 1px edge, no rounded shell. */
+/* Sidebar: 211px, solid, 1px edge, no rounded shell. */
 .sidebar {
   position: fixed;
   top: 0;
@@ -17,7 +17,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  width: 248px;
+  width: 211px;
   padding: var(--space-5) var(--space-4);
   overflow-y: auto;
   background: var(--surface);
@@ -157,7 +157,7 @@ body > main {
 
 /* keep the skip link clear of the fixed sidebar */
 body > .skip-link {
-  left: calc(248px + var(--space-4));
+  left: calc(211px + var(--space-4));
   z-index: 30;
 }
 
