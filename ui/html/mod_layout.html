@@ -24,14 +24,18 @@
       <span class="brand-name">OnlyLogins</span>
     </a>
 
-    <nav class="side-links" aria-label="Moderation">
-      <a href="/moderate">Overview</a>
-      <a href="/moderate/users">Users</a>
-      <a href="/moderate/plans">Plans</a>
-    </nav>
+    <div class="nav-menu">
+      <input type="checkbox" id="mod-nav-menu-toggle" class="nav-menu-toggle sr-only">
+      <label for="mod-nav-menu-toggle" class="nav-menu-label">Menu</label>
+      <nav class="side-links" aria-label="Moderation">
+        <a href="/moderate">Overview</a>
+        <a href="/moderate/users">Users</a>
+        <a href="/moderate/plans">Plans</a>
+      </nav>
+    </div>
 
     <div class="side-session">
-      <span class="username">Moderation</span>
+      <span class="username mod-label">Moderation</span>
       <div class="side-actions">
         <a class="side-action" href="/">Back to site</a>
       </div>
