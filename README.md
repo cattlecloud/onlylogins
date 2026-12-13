@@ -311,6 +311,12 @@ You will need to install and configure a reverse proxy of your choice, ideally
 one that automatically manages TLS certificates, such as
 [Caddy](https://caddyserver.com).
 
+The agent rate-limits login attempts by client IP, taking the address from the
+`Forwarded`, `X-Forwarded-For`, or `X-Real-IP` header set by the proxy.
+Configure the proxy to replace those headers with the actual connecting client
+rather than passing through values supplied by the client. Caddy does this by
+default. With Nginx, use `proxy_set_header X-Forwarded-For $remote_addr;`.
+
 ```shell
 systemctl enable --now onlylogins
 ```
