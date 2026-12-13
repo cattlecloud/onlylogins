@@ -5,12 +5,16 @@
     <span class="brand-name">OnlyLogins</span>
   </a>
 
-  <nav class="side-links" aria-label="Main">
-    <a href="/vaults">Vaults</a>
-    <a href="/tools">Tools</a>
-    <a href="/patreon">Patreon</a>
-    <a href="/help">Help</a>
-  </nav>
+  <div class="nav-menu">
+    <input type="checkbox" id="nav-menu-toggle" class="nav-menu-toggle sr-only">
+    <label for="nav-menu-toggle" class="nav-menu-label">Menu</label>
+    <nav class="side-links" aria-label="Main">
+      <a href="/vaults">Vaults</a>
+      <a href="/tools">Tools</a>
+      <a href="/patreon">Patreon</a>
+      <a href="/help">Help</a>
+    </nav>
+  </div>
 
   <div class="side-session">
     {{if .Session.Active}}
