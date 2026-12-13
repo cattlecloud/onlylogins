@@ -302,10 +302,19 @@ Before starting the service, edit `/etc/onlylogins/config.toml` and set the
 `[runtime].domain` and `[http].advertise` values to your public domain. Adjust
 any other configuration as needed.
 
+Enable and start the service.
+
+```shell
+systemctl enable --now onlylogins
+systemctl start onlylogins
+```
+
 `apt remove onlylogins` keeps the database and sealed passphrase so a reinstall
 can resume. `apt purge onlylogins` is destructive and deletes the sealed
 passphrase, the database and snapshots under `/var/lib/onlylogins`, and the
 `onlylogins` user and group.
+
+#### Setup a Reverse Proxy
 
 You will need to install and configure a reverse proxy of your choice, ideally
 one that automatically manages TLS certificates, such as
@@ -317,9 +326,6 @@ Configure the proxy to replace those headers with the actual connecting client
 rather than passing through values supplied by the client. Caddy does this by
 default. With Nginx, use `proxy_set_header X-Forwarded-For $remote_addr;`.
 
-```shell
-systemctl enable --now onlylogins
-```
 
 #### Verifying a Release
 
