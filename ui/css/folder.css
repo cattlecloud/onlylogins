@@ -396,52 +396,6 @@
   padding-top: 0.5rem;
 }
 
-/* Danger zone */
-.middle.folder > .danger-zone {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-left: 1px solid var(--danger-solid);
-  border-radius: var(--radius);
-}
-
-.middle.folder .danger-zone summary {
-  color: var(--danger);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.middle.folder .danger-zone summary:hover {
-  color: var(--danger-solid);
-}
-
-.middle.folder .danger-zone-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
-}
-
-.middle.folder .danger-zone-body p {
-  max-width: 62ch;
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
-
-.middle.folder .danger-zone-body p strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.middle.folder .danger-zone-body form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
 @media (max-width: 560px) {
   .middle.folder > .new-document form {
     padding: 1rem;

@@ -300,6 +300,59 @@ button:disabled,
   border-color: #a34430;
 }
 
+/* Danger zones: collapsible destructive actions shared across pages. */
+.middle > .danger-zone {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 1px solid var(--danger-solid);
+  border-radius: var(--radius);
+}
+
+.danger-zone summary {
+  color: var(--danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.danger-zone summary:hover {
+  color: var(--danger-solid);
+}
+
+.danger-zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.danger-zone-body h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.danger-zone-body p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.danger-zone-body p strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.danger-zone-body form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
 /* Forms */
 input[type="text"],
 input[type="email"],
