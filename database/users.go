@@ -91,13 +91,14 @@ func (s *usersql) Lookup(ctx scope.C, id users.Identity) (*users.Profile, error)
 		email,
 		standings_id,
 		notifications,
-		marketing
+		marketing,
+		exists(select 1 from factors where factors.users_id = users.id)
 	from users
 	where id = ?`
 
 	f := func(scan litesql.ScanFunc) (*users.Profile, error) {
 		var profile users.Profile
-		var notifications, marketing int
+		var notifications, marketing, factors int
 		err := scan(
 			&profile.ID,
 			&profile.Username,
@@ -105,9 +106,11 @@ func (s *usersql) Lookup(ctx scope.C, id users.Identity) (*users.Profile, error)
 			&profile.Standing,
 			&notifications,
 			&marketing,
+			&factors,
 		)
 		profile.Notifications = notifications == 1
 		profile.Marketing = marketing == 1
+		profile.Factors = factors == 1
 		return &profile, err
 	}
 

@@ -28,6 +28,7 @@ type Profile struct {
 	Standing      Standing
 	Notifications bool
 	Marketing     bool
+	Factors       bool
 }
 
 func (up *Profile) Active() bool {
