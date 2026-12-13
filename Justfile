@@ -66,6 +66,8 @@ init:
     go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
     go install github.com/pelletier/go-toml/v2/cmd/tomljson@v2.2.4
     go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+    go install github.com/shoenig/taggit@v1.5.0
+    go install github.com/shoenig/fields@v0.3.1
 
 # start memcached instance for local development
 [group('memcached')]
@@ -100,6 +102,13 @@ deploy host:
 [group('deploy')]
 artifact tag:
     gh workflow run build.yaml -f tag={{tag}}
+
+# create release artifact (increment patch)
+[group('deploy')]
+patch:
+    #!/bin/sh -eu
+    version=$($GOBIN/taggit patch --dry | $GOBIN/fields -- -1)
+    just artifact "${version}"
 
 # build the debian package locally
 [group('deploy')]
