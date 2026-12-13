@@ -21,6 +21,12 @@ curl -L \
   -o "${dest}" -s "${url}"
 echo "download complete."
 
+echo "verifying github attestation..."
+gh attestation verify \
+  --repo "cattlecloud/${binary}" \
+  --signer-workflow "cattlecloud/${binary}/.github/workflows/build.yaml" \
+  "${dest}"
+
 chmod +x "${dest}"
 
 scp "${dest}" "${HOST}:~/${binary}"
