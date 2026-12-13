@@ -20,6 +20,9 @@
     {{if .Session.Active}}
     <a class="username" href="/profile" title="Your profile">{{.Section.Profile.Username}}</a>
     <div class="side-actions">
+      {{if not .Section.Profile.Factors}}
+      <a class="side-action" href="/profile/security">Enable 2FA</a>
+      {{end}}
       {{if .Section.Profile.Moderator}}
       <a class="side-action" href="/moderate">Moderation</a>
       {{end}}

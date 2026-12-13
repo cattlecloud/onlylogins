@@ -11,6 +11,7 @@ import (
 	"cattlecloud.net/onlylogins/database/records"
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
+	"cattlecloud.net/onlylogins/pkg/totp"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/test/must"
@@ -84,11 +85,14 @@ func TestUsers_Lookup(t *testing.T) {
 	bob := insertUser(t, ctx, db, "bob")
 	carol := insertUser(t, ctx, db, "carol")
 
+	cypher := mocks.NewTestCypher().Cypher()
+
 	t.Run("lookup alice", func(t *testing.T) {
 		u, err := db.Users().Lookup(ctx, alice)
 		must.NoError(t, err)
 		must.Eq(t, "alice", u.Username)
 		must.Eq(t, "alice@example.com", u.Email)
+		must.False(t, u.Factors)
 	})
 
 	t.Run("lookup bob", func(t *testing.T) {
@@ -96,6 +100,7 @@ func TestUsers_Lookup(t *testing.T) {
 		must.NoError(t, err)
 		must.Eq(t, "bob", u.Username)
 		must.Eq(t, "bob@example.com", u.Email)
+		must.False(t, u.Factors)
 	})
 
 	t.Run("lookup carol", func(t *testing.T) {
@@ -103,6 +108,21 @@ func TestUsers_Lookup(t *testing.T) {
 		must.NoError(t, err)
 		must.Eq(t, "carol", u.Username)
 		must.Eq(t, "carol@example.com", u.Email)
+		must.False(t, u.Factors)
+	})
+
+	t.Run("second factor enrolled", func(t *testing.T) {
+		secret := totp.Secret()
+		must.NoError(t, db.Factors(cypher).Add(ctx, alice, "phone", secret))
+
+		u, err := db.Users().Lookup(ctx, alice)
+		must.NoError(t, err)
+		must.True(t, u.Factors)
+
+		// other users are unaffected
+		other, oerr := db.Users().Lookup(ctx, bob)
+		must.NoError(t, oerr)
+		must.False(t, other.Factors)
 	})
 }
 
