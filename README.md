@@ -1,8 +1,8 @@
 # OnlyLogins
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![GitHub release](https://img.shields.io/github/v/release/cattlecloud/onlylogins)](https://github.com/cattlecloud/onlylogins/releases)
-[![CI](https://github.com/cattlecloud/onlylogins/actions/workflows/ci.yaml/badge.svg)](https://github.com/cattlecloud/onlylogins/actions/workflows/ci.yaml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-a56612.svg?style=flat-square&labelColor=1f1a13)](LICENSE)
+[![GitHub Release](https://img.shields.io/github/v/release/cattlecloud/onlylogins?style=flat-square&labelColor=1f1a13&color=a56612&label=GitHub%20Release)](https://github.com/cattlecloud/onlylogins/releases)
+[![Run CI Tests](https://img.shields.io/github/actions/workflow/status/cattlecloud/onlylogins/ci.yaml?style=flat-square&labelColor=1f1a13&label=Run%20CI%20Tests&logo=github&color=a56612)](https://github.com/cattlecloud/onlylogins/actions/workflows/ci.yaml)
 
 <img align="right" height="400" src="https://cattlecloudcdn.nyc3.cdn.digitaloceanspaces.com/onlylogins/basics/onlylogins3.jpeg">
 
