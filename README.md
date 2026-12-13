@@ -159,16 +159,19 @@ stripe listen --all-snapshot --forward-to localhost:3000/api/stripe/webhooks
 
 #### Releasing
 
-You'll need a few Go tools not included with `just init`.
+You'll need [envy](https://github.com/shoenig/envy) for managing environment
+variables, which is not included with `just init`.
 
-- [envy](https://github.com/shoenig/envy) for managing environment variables
-- [taggit](https://github.com/shoenig/taggit) for creating git version tags
-- [fields](https://github.com/shoenig/fields) for parsing log line outputs
-
-Create a new artifact, supplying the version tag.
+Create a new artifact for the next patch version.
 
 ```shell
-just artifact $(taggit patch --dry | fields -- -1)
+just patch
+```
+
+Or supply a specific version tag.
+
+```shell
+just artifact <tag>
 ```
 
 Use the `deploy.sh` script to SCP and restart the service.
