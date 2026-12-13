@@ -39,7 +39,7 @@ func Load(filename string, parts ...string) *template.Template {
 	// further customization is added by loading in the given filename
 	basics := []string{
 		"layout.html",
-		"head.html",
+		"sidebar.html",
 		"foot.html",
 	}
 

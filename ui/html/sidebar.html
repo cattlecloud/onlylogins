@@ -1,34 +1,32 @@
-{{define "head"}}
-<div class="left">
+{{define "sidebar"}}
+<aside class="sidebar">
   <a href="/" class="brand">
     <img class="brand-mark" src="/ui/images/onlylogins.svg" alt="" aria-hidden="true">
     <span class="brand-name">OnlyLogins</span>
   </a>
-</div>
-<div class="nav-menu">
-  <input type="checkbox" id="nav-menu-toggle" class="nav-menu-toggle sr-only">
-  <label for="nav-menu-toggle" class="nav-menu-label">Menu</label>
-  <nav class="links" aria-label="Main">
-    <a href="/tools">Tools</a>
+
+  <nav class="side-links" aria-label="Main">
     <a href="/vaults">Vaults</a>
+    <a href="/tools">Tools</a>
     <a href="/patreon">Patreon</a>
+    <a href="/help">Help</a>
   </nav>
-</div>
-<div class="right">
-  <div class="session">
+
+  <div class="side-session">
     {{if .Session.Active}}
     <a class="username" href="/profile" title="Your profile">{{.Section.Profile.Username}}</a>
-    <div class="actions">
+    <div class="side-actions">
       {{if .Section.Profile.Moderator}}
-      <a class="nav-button moderate-link" href="/moderate" title="Moderation area">mod</a>
+      <a class="side-action" href="/moderate">Moderation</a>
       {{end}}
       <form class="logout" method="post" action="/internal/logout" hx-post="/internal/logout" hx-swap="none">
-        <button class="nav-button" type="submit">logout</button>
+        <button class="side-action" type="submit">Logout</button>
       </form>
     </div>
     {{else}}
-    <a class="nav-button login-link" href="/login">login</a>
+    <a class="side-action" href="/login">Login</a>
+    <a class="side-action" href="/login#create">Create account</a>
     {{end}}
   </div>
-</div>
+</aside>
 {{end}}

@@ -14,7 +14,7 @@
       hands of private equity.
     </p>
     {{if not .Session.Active}}
-    <div class="hero-actions">
+    <div class="page-actions">
       <a class="button-cta" href="/login#create">Create account</a>
       <a class="btn-secondary" href="/login">Log in</a>
     </div>
@@ -74,8 +74,8 @@
     {{if not .Section.IsPatreon}}
     <section class="plans">
       <article class="plan-card current">
-        <p class="plan-label">Current plan</p>
         <h2>{{.Section.Free.Label}}</h2>
+        <p class="plan-label">Current plan</p>
         <p class="price">$0 <span>/ month</span></p>
         <ul>
           <li><strong>{{.Section.Free.DocumentsLimit}} documents</strong></li>
@@ -86,8 +86,8 @@
       </article>
 
       <article class="plan-card featured">
-        <p class="plan-label">Upgrade</p>
         <h2>{{.Section.Patreon.Label}}</h2>
+        <p class="plan-label">Upgrade</p>
         <p class="price">{{.Section.Patreon.PriceTag}}</p>
         <ul>
           <li><strong>{{.Section.Patreon.DocumentsLimit}} documents</strong></li>

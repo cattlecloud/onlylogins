@@ -3,7 +3,7 @@
 .middle.shareopen {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   width: 100%;
   max-width: 680px;
   margin-inline: auto;
@@ -97,7 +97,7 @@
 }
 
 .middle.shareopen .uid-display > code {
-  padding: 0.35rem 0.6rem;
+  padding: 0.25rem 0.5rem;
   color: var(--text-muted);
   background: var(--input);
   border: 1px solid var(--border);

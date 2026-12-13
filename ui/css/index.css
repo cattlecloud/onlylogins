@@ -1,4 +1,4 @@
-/* Home page: signed-out introduction and signed-in folder grid. */
+/* Home page: signed-out introduction and signed-in folder list. */
 
 .middle.index {
   width: 100%;
@@ -6,31 +6,31 @@
   margin-inline: auto;
 }
 
-/* Signed-in folder grid */
+/* Signed-in folder list */
 .middle.index .logged-in {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--space-5);
 }
 
 .middle.index .folders-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-2);
 }
 
 .middle.index .folder {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: 8.5rem;
-  padding: 1.1rem 0.85rem;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   color: var(--text-muted);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  text-align: left;
   text-decoration: none;
   transition: background-color 140ms ease, border-color 140ms ease,
     color 140ms ease;
@@ -38,8 +38,8 @@
 
 .middle.index .folder-icon {
   flex: 0 0 auto;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 1.25rem;
+  height: 1.25rem;
   filter: invert(1);
   opacity: 0.7;
   transition: opacity 140ms ease;
@@ -49,10 +49,10 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   color: inherit;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.3;
-  text-align: center;
+  text-align: left;
 }
 
 .middle.index .folder:hover {
@@ -74,10 +74,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
   color: var(--primary);
-  font-size: 2.25rem;
+  font-size: 1.25rem;
   font-weight: 400;
   line-height: 1;
 }
@@ -94,16 +95,16 @@
 .middle.index .logged-out {
   display: flex;
   flex-direction: column;
-  gap: 3rem;
+  gap: var(--space-6);
 }
 
 .middle.index .hero {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.15rem;
-  max-width: 700px;
-  padding: 1rem 0 0.5rem;
+  gap: var(--space-4);
+  max-width: 720px;
+  padding: var(--space-2) 0;
 }
 
 .middle.index .hero h1 {
@@ -118,10 +119,10 @@
 }
 
 .middle.index .hero .lede {
-  max-width: 58ch;
+  max-width: 60ch;
   margin: 0;
   color: var(--text-muted);
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   line-height: 1.65;
 }
 
@@ -129,15 +130,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.25rem;
-  margin-top: 0.35rem;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
 }
 
 .middle.index .quiet-link {
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
   color: var(--primary);
   font-size: 0.95rem;
   font-weight: 600;
@@ -150,12 +151,11 @@
 }
 
 .middle.index section > h2 {
-  margin: 0 0 1rem;
-  padding-bottom: 0.65rem;
+  margin: 0 0 var(--space-4);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--border);
   font-size: 1.15rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 700;
 }
 
 .middle.index .store > h2 {
@@ -170,9 +170,9 @@
 
 .middle.index .def {
   display: grid;
-  grid-template-columns: minmax(9rem, 14rem) 1fr;
-  gap: 0.5rem 2rem;
-  padding: 1rem 0;
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -194,7 +194,7 @@
 
 /* Principles */
 .middle.index .principles > h2 {
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-5);
   padding-bottom: 0;
   border-bottom: none;
 }
@@ -202,18 +202,18 @@
 .middle.index .principles-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem 2rem;
+  gap: var(--space-5) var(--space-6);
 }
 
 .middle.index .principle {
-  padding-left: 0.9rem;
-  border-left: 2px solid var(--primary);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--primary);
 }
 
 .middle.index .principle h3 {
-  margin: 0 0 0.45rem;
+  margin: 0 0 var(--space-2);
   font-size: 1rem;
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .middle.index .principle p {
@@ -229,8 +229,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding-top: 1.5rem;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--border);
 }
 
@@ -242,6 +242,13 @@
   font-size: 0.95rem;
 }
 
+/* Lead each of the first three lines with a bold word, and close the last
+   line with one, so the four taglines bracket the block. */
+.middle.index .closing-lines .emphasis {
+  color: var(--text);
+  font-weight: 700;
+}
+
 @media (hover: hover) {
   .middle.index .folder:hover {
     background: var(--surface-raised);
@@ -251,12 +258,12 @@
 @media (max-width: 760px) {
   .middle.index .principles-list {
     grid-template-columns: 1fr;
-    gap: 1.15rem;
+    gap: var(--space-4);
   }
 
   .middle.index .def {
     grid-template-columns: 1fr;
-    gap: 0.25rem;
+    gap: var(--space-1);
   }
 }
 
@@ -266,12 +273,11 @@
   }
 
   .middle.index .folders-list {
-    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
-    gap: 0.65rem;
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
   }
 
   .middle.index .folder {
-    min-height: 7.25rem;
-    padding: 0.9rem 0.6rem;
+    padding: var(--space-3);
   }
 }

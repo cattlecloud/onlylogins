@@ -17,7 +17,7 @@
 .middle.folders form {
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  gap: 1.5rem;
 }
 
 .middle.folders .form-actions button {
@@ -26,7 +26,7 @@
 
 @media (max-width: 560px) {
   .middle.folders .panel {
-    padding: 1.25rem;
+    padding: 1rem;
   }
 
   .middle.folders .form-actions button {

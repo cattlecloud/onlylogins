@@ -3,7 +3,7 @@
 .middle.generate {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   width: 100%;
   max-width: 720px;
   margin-inline: auto;
@@ -22,7 +22,7 @@
 }
 
 .middle.generate .generator > h2 {
-  margin: 0 0 0.9rem;
+  margin: 0 0 1rem;
   font-size: 1.05rem;
   font-weight: 650;
 }
@@ -43,7 +43,7 @@
 .middle.generate .generator .charsets {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 
 .middle.generate .generator .charset,
@@ -71,18 +71,18 @@
 .middle.generate > .result:empty::before {
   content: "Set your options and press Generate.";
   display: block;
-  padding: 1.25rem;
+  padding: 1rem;
   color: var(--text-muted);
   background: var(--surface);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius);
   font-size: 0.9rem;
-  text-align: center;
+  text-align: left;
 }
 
 /* Generated result */
 .middle.generate .generated {
-  padding: 1.15rem 1.25rem;
+  padding: 1rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -98,7 +98,7 @@
 .middle.generate .generate-value {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0.6rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   font-family: var(--font-mono);
   font-size: 1.05rem;
   line-height: 1.4;
@@ -113,7 +113,7 @@
 .middle.generate .generated-actions {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .middle.generate .generated-actions button {
@@ -143,15 +143,15 @@
 .middle.generate .generated-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
-  margin: 0.9rem 0 0;
+  gap: 1rem;
+  margin: 1rem 0 0;
   padding: 0;
 }
 
 .middle.generate .generated-meta > div {
   display: flex;
   align-items: baseline;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .middle.generate .generated-meta dt {

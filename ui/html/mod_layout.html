@@ -7,6 +7,7 @@
   <meta name="description" content="The administration pages for moderating the OnlyLogins pages.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="/ui/css/style.css">
+  <link rel="stylesheet" href="/ui/css/layout.css">
   <link rel="stylesheet" href="/ui/css/moderation.css">
   <link rel="icon" type="image/svg+xml" href="/ui/images/favicon.svg">
   <meta name="htmx-config" content='{"includeIndicatorStyles":false}'>
@@ -15,20 +16,33 @@
 </head>
 
 <body>
-  <section class="title">
-    <h2>Moderation</h2>
-  </section>
+  <a class="skip-link" href="#content">Skip to content</a>
 
-  <section class="nav">
-    <div class="nav-link"><a href="/">site</a></div>
-    <div class="nav-link"><a href="/moderate">home</a></div>
-    <div class="nav-link"><a href="/moderate/users">users</a></div>
-    <div class="nav-link"><a href="/moderate/plans">plans</a></div>
-  </section>
+  <aside class="sidebar">
+    <a href="/" class="brand">
+      <img class="brand-mark" src="/ui/images/onlylogins.svg" alt="" aria-hidden="true">
+      <span class="brand-name">OnlyLogins</span>
+    </a>
 
-  <section class="contains">
-    {{template "contains" .}}
-  </section>
+    <nav class="side-links" aria-label="Moderation">
+      <a href="/moderate">Overview</a>
+      <a href="/moderate/users">Users</a>
+      <a href="/moderate/plans">Plans</a>
+    </nav>
+
+    <div class="side-session">
+      <span class="username">Moderation</span>
+      <div class="side-actions">
+        <a class="side-action" href="/">Back to site</a>
+      </div>
+    </div>
+  </aside>
+
+  <main id="content">
+    <section class="contains">
+      {{template "contains" .}}
+    </section>
+  </main>
 </body>
 
 </html>
