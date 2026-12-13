@@ -81,38 +81,32 @@
     </div>
   </section>
 
-  {{if .Section.CanDelete}}
-  <section class="panel danger-zone">
-    <h2>Danger zone</h2>
-    <div class="row account">
-      <span class="key">Delete Account</span>
-      <div class="value">
-        <p class="danger-copy">
+  <section class="danger-zone">
+    <details>
+      <summary>Danger Zone</summary>
+      <div class="danger-zone-body">
+        {{if .Section.CanDelete}}
+        <h3>Delete Account</h3>
+        <p>
           Deleting your account permanently removes every folder, document, and
           secret you have stored. This action cannot be undone.
         </p>
-        <a class="delete-account"
-           href="#"
-           hx-delete="/internal/logout"
-           hx-confirm="Are you sure you want to delete your account? All of your documents and data will be permanently lost."
-           hx-swap="none">delete</a>
-      </div>
-    </div>
-  </section>
-  {{else}}
-  <section class="panel danger-zone">
-    <h2>Account</h2>
-    <div class="row account">
-      <span class="key">Subscription</span>
-      <div class="value">
-        <p class="danger-copy">
+        <button
+          type="button"
+          class="danger-zone-delete-btn"
+          hx-delete="/internal/logout"
+          hx-confirm="Are you sure you want to delete your account? All of your documents and data will be permanently lost."
+          hx-swap="none">Delete account</button>
+        {{else}}
+        <h3>Subscription</h3>
+        <p>
           Your Patreon subscription must end before you can delete your account.
         </p>
         <a href="/patreon">Manage your subscription</a>
+        {{end}}
       </div>
-    </div>
+    </details>
   </section>
-  {{end}}
 
 </div>
 {{end}}

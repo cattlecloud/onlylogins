@@ -67,7 +67,8 @@ func TestProfile_ServeHTTP_GET_logged_in(t *testing.T) {
 
 	// a user without a paid subscription may delete their account
 	must.StrContains(t, w.Body.String(), `hx-delete="/internal/logout"`)
-	must.StrContains(t, w.Body.String(), `>delete</a>`)
+	must.StrContains(t, w.Body.String(), `class="danger-zone-delete-btn"`)
+	must.StrContains(t, w.Body.String(), `>Delete account</button>`)
 
 	// the login history action and target panel are present
 	must.StrContains(t, w.Body.String(), `hx-get="/internal/profile/history"`)
