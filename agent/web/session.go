@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/middles"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
@@ -34,6 +35,9 @@ func (a *Application) sliding(next http.Handler) *slidingSession {
 }
 
 func (s *slidingSession) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	// pages and HTMX fragments render decrypted secrets; never let them cache
+	webtools.DisableCacheControl(w)
+
 	// only authenticated requests slide the cookies
 	if sess := middles.GetSession[users.Identity](r); sess.Active() {
 		// slide the session cookie
