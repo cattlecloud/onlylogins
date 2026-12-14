@@ -9,6 +9,11 @@
   margin-inline: auto;
 }
 
+/* Extra breathing room between the intro copy and the first panel */
+.middle.security > .page-head {
+  margin-bottom: var(--space-3);
+}
+
 .middle.security .panel {
   display: flex;
   flex-direction: column;
