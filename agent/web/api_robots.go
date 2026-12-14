@@ -66,6 +66,7 @@ Allow: /guides
 Allow: /vaults
 Allow: /tools
 Allow: /patreon
+Allow: /only2fa
 Allow: /ui/*
 Allow: /sitemap.xml
 Allow: /$
