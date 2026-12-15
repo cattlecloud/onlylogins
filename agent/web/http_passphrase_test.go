@@ -17,6 +17,7 @@ import (
 	"cattlecloud.net/onlylogins/hack/mocks"
 	"cattlecloud.net/onlylogins/hack/mocks/mockdb"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
+	"cattlecloud.net/onlylogins/pkg/pwned"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
@@ -29,6 +30,11 @@ import (
 // cache backing it, for exercising the endpoint in tests.
 func newPassphraseHandler(t *testing.T, store database.Store) (*mocks.Sessions, http.Handler) {
 	t.Helper()
+	return newPassphraseHandlerWithChecker(t, store, newStubPwned(false))
+}
+
+func newPassphraseHandlerWithChecker(t *testing.T, store database.Store, checker pwned.Checker) (*mocks.Sessions, http.Handler) {
+	t.Helper()
 
 	scache := mocks.NewSessions()
 	handler := &passphraseHTTP{
@@ -38,6 +44,7 @@ func newPassphraseHandler(t *testing.T, store database.Store) (*mocks.Sessions, 
 		html:    ui.Load("passphrase.html"),
 		metrics: metrics.NewSet(),
 		limiter: ratelimit.New(ratelimit.WithLimit(33), ratelimit.WithWindow(time.Hour)),
+		pwned:   checker,
 	}
 
 	return scache, session(handler, scache)
@@ -269,6 +276,51 @@ func TestPassphrase_POST_short_passphrase(t *testing.T) {
 	must.StrContains(t, w.Body.String(), "passphrase must be at least 16 characters long")
 }
 
+func TestPassphrase_POST_leaked_passphrase(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	checker := newStubPwned(true)
+	scache, handler := newPassphraseHandlerWithChecker(t, store, checker)
+
+	const oldPass = "correct horse battery staple"
+	const newPass = "brand new battery horse staple"
+
+	uid, _ := newPassphraseUser(t, store, "alice", oldPass)
+	cookie := scache.Create(uid, time.Minute)
+
+	request := requestPost(t, "/profile/passphrase", cookie, url.Values{
+		"previous":   {oldPass},
+		"passphrase": {newPass},
+		"confirm":    {newPass},
+	})
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, request)
+
+	must.Eq(t, http.StatusOK, w.Code)
+	body := w.Body.String()
+	must.StrContains(t, body, `<span id="error" hx-swap-oob="true">`)
+	must.StrContains(t, body, ErrPassphraseLeak.Error())
+	must.StrNotContains(t, body, "passphrase has been updated")
+	must.Eq(t, []string{newPass}, checker.checkedSecrets())
+
+	// the old passphrase still works and the rejected one does not
+	ctx, cancel := scope.TTL(testwait)
+	defer cancel()
+
+	_, _, err := store.Users().Check(ctx, &users.LoginRequest{
+		Username:   "alice",
+		Passphrase: conceal.New(oldPass),
+	})
+	must.NoError(t, err)
+
+	_, _, err = store.Users().Check(ctx, &users.LoginRequest{
+		Username:   "alice",
+		Passphrase: conceal.New(newPass),
+	})
+	must.ErrorIs(t, err, database.ErrIncorrectCredentials)
+}
+
 func TestPassphrase_POST_not_logged_in(t *testing.T) {
 	t.Parallel()
 
@@ -305,6 +357,7 @@ func TestPassphrase_RateLimited(t *testing.T) {
 		html:    ui.Load("passphrase.html"),
 		metrics: metset,
 		limiter: limiter,
+		pwned:   newStubPwned(false),
 	}, scache)
 
 	const oldPass = "correct horse battery staple"

@@ -3,7 +3,10 @@
 
 package version
 
-import "runtime"
+import (
+	"fmt"
+	"runtime"
+)
 
 // Version is the onlylogins release version. It is overridden at build time via
 // -ldflags "-X cattlecloud.net/onlylogins/pkg/version.Version=<tag>".
@@ -17,6 +20,15 @@ type Info struct {
 	Architecture string // target CPU architecture
 }
 
+func (i Info) ua() string {
+	return fmt.Sprintf(
+		"ONLYLOGINS/%s (+%s; %s)",
+		i.Version,
+		"https://onlylogins.net",
+		i.GoVersion,
+	)
+}
+
 // Build reports information about the compiled application.
 func Build() Info {
 	return Info{
@@ -25,4 +37,9 @@ func Build() Info {
 		OS:           runtime.GOOS,
 		Architecture: runtime.GOARCH,
 	}
+}
+
+// UserAgent returns the user agent containing version information.
+func UserAgent() string {
+	return Build().ua()
 }
