@@ -7,7 +7,6 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
-	"time"
 
 	"cattlecloud.net/go/forms"
 	"cattlecloud.net/go/scope"
@@ -21,7 +20,6 @@ import (
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/pwned"
-	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
 	"github.com/shoenig/go-conceal"
@@ -123,7 +121,7 @@ func (h *passphraseHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Reques
 
 	// the passphrase changed; end this session and clear its cookies so the
 	// user must log in again with the new passphrase
-	h.expire(w, session)
+	expireSession(w, h.log, h.session, session)
 
 	// render the success response in place of the form
 	return htmx.Write(w, &htmx.Component{HTML: `
@@ -146,31 +144,6 @@ func (h *passphraseHTTP) requestFrom(r *http.Request) *users.ChangePassphraseReq
 		Passphrase: passphrase,
 		Confirm:    confirm,
 	}
-}
-
-func (h *passphraseHTTP) expire(w http.ResponseWriter, session identity.UserSession[users.Identity]) {
-	// delete the session token server-side
-	if err := h.session.Delete(session.Token()); err != nil {
-		h.log.E.Fmt("unable to delete session: %v", err)
-	}
-
-	// delete the user encryption cookie
-	http.SetCookie(w, &http.Cookie{
-		Name:     cookies.Encryption,
-		Value:    "",
-		Path:     "/",
-		Expires:  time.Unix(0, 0),
-		HttpOnly: true,
-	})
-
-	// delete the user session cookie
-	http.SetCookie(w, &http.Cookie{
-		Name:     cookies.Session,
-		Value:    "",
-		Path:     "/",
-		Expires:  time.Unix(0, 0),
-		HttpOnly: true,
-	})
 }
 
 func (h *passphraseHTTP) description() string {

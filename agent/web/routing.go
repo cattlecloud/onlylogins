@@ -267,6 +267,13 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:  ui.Load("profile.html"),
 	})
 
+	a.handleNormal(router, &deleteAccountHTTP{
+		log:     ulog.New("http/profile/delete"),
+		store:   a.store,
+		session: a.scache,
+		html:    ui.Load("delete_account.html"),
+	})
+
 	a.handleNormal(router, &passphraseHTTP{
 		log:     ulog.New("http/profile/passphrase"),
 		store:   a.store,

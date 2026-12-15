@@ -1,0 +1,73 @@
+{{define "middle"}}
+<div class="middle delete-account">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/profile">Profile</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>Delete account</h1>
+    <p>
+      Permanently remove your OnlyLogins account and the data stored in it.
+    </p>
+  </header>
+
+  {{if .Section.CanDelete}}
+  <section class="panel delete-account-panel" id="delete-account">
+    <h2>This action cannot be undone</h2>
+    <p class="delete-account-warning">
+      Deleting your account permanently removes every folder, document, secret,
+      and share stored in it. You will be logged out immediately and will not be
+      able to recover the account or its data.
+    </p>
+    <p>
+      To confirm, enter your passphrase and choose
+      <strong>Permanently delete account</strong>.
+    </p>
+
+    <form
+      class="delete-account-form"
+      hx-post="/profile/delete"
+      hx-target="#delete-account"
+      hx-swap="outerHTML"
+      hx-confirm="Permanently delete your account? Every folder, document, secret, and share will be lost. This cannot be undone."
+      autocomplete="off">
+      <div class="field">
+        <label for="delete-account-passphrase">Passphrase</label>
+        <input
+          type="password"
+          id="delete-account-passphrase"
+          name="passphrase"
+          placeholder="Enter your passphrase"
+          autocomplete="current-password"
+          aria-describedby="delete-account-passphrase-help"
+          required>
+        <p id="delete-account-passphrase-help" class="field-help">
+          We ask for your passphrase to confirm it is you.
+        </p>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-danger">Permanently delete account</button>
+        <a class="delete-account-cancel" href="/profile">Cancel</a>
+      </div>
+    </form>
+    <span id="error" class="error" role="alert"></span>
+  </section>
+  {{else}}
+  {{template "delete-account-subscription" .}}
+  {{end}}
+</div>
+{{end}}
+
+{{define "delete-account-subscription"}}
+<section class="panel delete-account-panel" id="delete-account">
+  <h2>Subscription</h2>
+  <p>
+    Your Patreon subscription must end before you can delete your account.
+  </p>
+  <p>
+    <a href="/patreon">Manage your subscription</a>
+  </p>
+  <a class="delete-account-cancel" href="/profile">Back to profile</a>
+</section>
+{{end}}
