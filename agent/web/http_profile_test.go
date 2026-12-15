@@ -65,10 +65,11 @@ func TestProfile_ServeHTTP_GET_logged_in(t *testing.T) {
 	must.StrContains(t, w.Body.String(), `nobody@onlylogins.invalid`)
 	must.StrContains(t, w.Body.String(), `hx-get="/internal/email/edit"`)
 
-	// a user without a paid subscription may delete their account
-	must.StrContains(t, w.Body.String(), `hx-delete="/internal/logout"`)
+	// a user without a paid subscription is sent to the deletion page
+	must.StrContains(t, w.Body.String(), `href="/profile/delete"`)
 	must.StrContains(t, w.Body.String(), `class="danger-zone-delete-btn"`)
-	must.StrContains(t, w.Body.String(), `>Delete account</button>`)
+	must.StrContains(t, w.Body.String(), `>Delete account</a>`)
+	must.StrNotContains(t, w.Body.String(), `hx-delete="/internal/logout"`)
 
 	// the login history action and target panel are present
 	must.StrContains(t, w.Body.String(), `hx-get="/internal/profile/history"`)
@@ -136,7 +137,7 @@ func TestProfile_ServeHTTP_GET_logged_in_patreon(t *testing.T) {
 	body := w.Body.String()
 
 	// a paid subscriber cannot delete their account yet
-	must.StrNotContains(t, body, `hx-delete="/internal/logout"`)
+	must.StrNotContains(t, body, `href="/profile/delete"`)
 	must.StrContains(t, body, `Your Patreon subscription must end before you can delete your account.`)
 	must.StrContains(t, body, `href="/patreon"`)
 }

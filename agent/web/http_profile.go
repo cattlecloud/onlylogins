@@ -14,7 +14,6 @@ import (
 	"cattlecloud.net/go/webtools/middles/identity"
 	"cattlecloud.net/onlylogins/agent/web/pages"
 	"cattlecloud.net/onlylogins/database"
-	"cattlecloud.net/onlylogins/database/records"
 	"cattlecloud.net/onlylogins/pkg/format"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -78,6 +77,11 @@ func (h *profileHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 		return fmt.Errorf("unable to get profile: %w", cerr)
 	}
 
+	allowed, aerr := canDeleteAccount(ctx, h.store, session.Identity())
+	if aerr != nil {
+		return abort(h.log, w, aerr)
+	}
+
 	head := &pages.Head{
 		Title:       format.PageTitle("Profile"),
 		Styles:      []string{"profile.css"},
@@ -88,7 +92,7 @@ func (h *profileHTTP) get(ctx scope.C, w http.ResponseWriter, r *http.Request) e
 	middle := &profileContent{
 		Profile:   content,
 		Email:     profile.Email,
-		CanDelete: content.Usage.Plan.ID != records.PlansPatreon,
+		CanDelete: allowed,
 	}
 
 	return pages.New[identity.UserSession[users.Identity]](h.html, head, middle).Execute(w, session)

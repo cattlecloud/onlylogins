@@ -291,6 +291,7 @@ button:disabled,
   border: 1px solid var(--danger-solid);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  text-decoration: none;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
@@ -298,6 +299,7 @@ button:disabled,
   color: #ffffff;
   background: #a34430;
   border-color: #a34430;
+  text-decoration: none;
 }
 
 /* Danger zones: collapsible destructive actions shared across pages. */

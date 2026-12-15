@@ -7,8 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	"cattlecloud.net/go/ulog"
 	"cattlecloud.net/go/webtools"
 	"cattlecloud.net/go/webtools/middles"
+	"cattlecloud.net/go/webtools/middles/identity"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -56,4 +58,36 @@ func (s *slidingSession) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// continue to the next handlers
 	s.next.ServeHTTP(w, r)
+}
+
+// expireSession removes the session server-side and clears the session and
+// encryption cookies from the browser.
+func expireSession(
+	w http.ResponseWriter,
+	log *ulog.Log,
+	scache middles.Sessions[users.Identity],
+	session identity.UserSession[users.Identity],
+) {
+	// delete the session token server-side
+	if err := scache.Delete(session.Token()); err != nil {
+		log.E.Fmt("unable to delete session: %v", err)
+	}
+
+	// delete the user encryption cookie
+	http.SetCookie(w, &http.Cookie{
+		Name:     cookies.Encryption,
+		Value:    "",
+		Path:     "/",
+		Expires:  time.Unix(0, 0),
+		HttpOnly: true,
+	})
+
+	// delete the user session cookie
+	http.SetCookie(w, &http.Cookie{
+		Name:     cookies.Session,
+		Value:    "",
+		Path:     "/",
+		Expires:  time.Unix(0, 0),
+		HttpOnly: true,
+	})
 }
