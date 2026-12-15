@@ -22,6 +22,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/memcache"
 	"cattlecloud.net/onlylogins/pkg/payments"
+	"cattlecloud.net/onlylogins/pkg/pwned"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/tokens"
 	"cattlecloud.net/onlylogins/pkg/users"
@@ -241,7 +242,8 @@ func (a *Application) createRoutes(router *mux.Router) {
 			limiter:     a.limiter,
 			logins:      a.logins,
 		},
-		html: ui.Load("login.html"),
+		html:  ui.Load("login.html"),
+		pwned: pwned.New(),
 	})
 
 	a.handleNormal(router, &loginVerifyHTTP{
@@ -272,6 +274,7 @@ func (a *Application) createRoutes(router *mux.Router) {
 		html:    ui.Load("passphrase.html"),
 		metrics: a.metrics,
 		limiter: a.limiter,
+		pwned:   pwned.New(),
 	})
 
 	a.handleNormal(router, &securityHTTP{

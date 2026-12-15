@@ -25,6 +25,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/fingerprint"
 	"cattlecloud.net/onlylogins/pkg/format"
+	"cattlecloud.net/onlylogins/pkg/pwned"
 	"cattlecloud.net/onlylogins/pkg/sessions"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
 	"cattlecloud.net/onlylogins/pkg/tokens"
@@ -52,7 +53,8 @@ type loggingIn struct {
 
 type loginHTTP struct {
 	loggingIn
-	html *template.Template
+	html  *template.Template
+	pwned pwned.Checker
 }
 
 func (h *loginHTTP) Path() string {
@@ -232,6 +234,11 @@ func (h *loginHTTP) signup(ctx scope.C, w http.ResponseWriter, r *http.Request) 
 	// ensure the request contains valid parameters
 	if err := request.Validate(); err != nil {
 		return problem(w, err)
+	}
+
+	// reject passphrases known to have appeared in a data breach
+	if h.pwned.Check(request.Passphrase) {
+		return problem(w, ErrPassphraseLeak)
 	}
 
 	// derive the encryption key for the user

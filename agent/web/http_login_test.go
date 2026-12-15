@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/emails"
 	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
+	"cattlecloud.net/onlylogins/pkg/pwned"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
 	"github.com/VictoriaMetrics/metrics"
@@ -43,9 +45,37 @@ func makeLoginRequest(t *testing.T, values url.Values) *http.Request {
 	return r
 }
 
-// newSignupRouter builds a mux router with a /login endpoint backed by an
-// in-memory store; consistent with the per-test setup used elsewhere.
+type stubPwned struct {
+	mu      sync.Mutex
+	leaked  bool
+	checked []string
+}
+
+func (s *stubPwned) Check(secret *conceal.Text) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.checked = append(s.checked, secret.Unveil())
+	return s.leaked
+}
+
+func (s *stubPwned) checkedSecrets() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.checked...)
+}
+
+func newStubPwned(leaked bool) *stubPwned {
+	return &stubPwned{leaked: leaked}
+}
+
 func newSignupRouter(t *testing.T) (*mux.Router, database.Store) {
+	t.Helper()
+	return newSignupRouterChecks(t, newStubPwned(false))
+}
+
+// newSignupRouterChecks builds a mux router with a /login endpoint backed
+// by an in-memory store; consistent with the per-test setup used elsewhere.
+func newSignupRouterChecks(t *testing.T, checker pwned.Checker) (*mux.Router, database.Store) {
 	t.Helper()
 
 	env := runtime.Setup(&runtime.Config{
@@ -66,6 +96,7 @@ func newSignupRouter(t *testing.T) (*mux.Router, database.Store) {
 		html:        ui.Load("login.html"),
 		metrics:     metrics.NewSet(),
 		limiter:     ratelimit.New(ratelimit.WithLimit(33), ratelimit.WithWindow(time.Hour)),
+		pwned:       checker,
 	})
 
 	return routes, store
@@ -248,6 +279,55 @@ func TestSignup_InvalidEmail_RendersValidationError(t *testing.T) {
 	body := w.Body.String()
 	must.StrContains(t, body, `<span id="error" hx-swap-oob="true">`)
 	must.StrNotContains(t, body, database.ErrUsernameTaken.Error())
+}
+
+func TestSignup_LeakedPassphrase_RendersError(t *testing.T) {
+	t.Parallel()
+
+	checker := newStubPwned(true)
+	routes, store := newSignupRouterChecks(t, checker)
+
+	r := makeLoginRequest(t, url.Values{
+		"signup-email":      {"alice@example.com"},
+		"signup-username":   {"alice"},
+		"signup-passphrase": {testPassphrase},
+		"signup-confirm":    {testPassphrase},
+	})
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, r)
+
+	must.Eq(t, http.StatusOK, w.Code)
+	body := w.Body.String()
+	must.StrContains(t, body, `<span id="error" hx-swap-oob="true">`)
+	must.StrContains(t, body, ErrPassphraseLeak.Error())
+
+	// no user was created
+	const baseline = 1 // mockdb seeds a baseline _nobody user
+	count, cerr := store.Users().Count(t.Context())
+	must.NoError(t, cerr)
+	must.Eq(t, baseline, count)
+
+	must.Eq(t, []string{testPassphrase}, checker.checkedSecrets())
+}
+
+func TestSignup_InvalidFields_SkipsLeakCheck(t *testing.T) {
+	t.Parallel()
+
+	checker := newStubPwned(true)
+	routes, _ := newSignupRouterChecks(t, checker)
+
+	r := makeLoginRequest(t, url.Values{
+		"signup-email":      {"not-an-email"},
+		"signup-username":   {"alice"},
+		"signup-passphrase": {testPassphrase},
+		"signup-confirm":    {testPassphrase},
+	})
+	w := httptest.NewRecorder()
+	routes.ServeHTTP(w, r)
+
+	must.Eq(t, http.StatusOK, w.Code)
+	must.StrContains(t, w.Body.String(), `<span id="error" hx-swap-oob="true">`)
+	must.Len(t, 0, checker.checkedSecrets())
 }
 
 func TestSignup_MismatchedPassphrases_ReturnsError(t *testing.T) {

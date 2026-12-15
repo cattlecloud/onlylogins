@@ -20,3 +20,11 @@ func TestBuild(t *testing.T) {
 	must.Eq(t, runtime.GOOS, info.OS)
 	must.Eq(t, runtime.GOARCH, info.Architecture)
 }
+
+func TestUserAgent(t *testing.T) {
+	t.Parallel()
+
+	ua := UserAgent()
+	must.StrHasPrefix(t, "ONLYLOGINS/dirty", ua)
+	must.StrContains(t, ua, "+https://onlylogins.net")
+}

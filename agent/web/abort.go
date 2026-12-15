@@ -16,10 +16,11 @@ import (
 )
 
 var (
-	ErrPageProblem   = errors.New("problem loading page")
-	ErrMissingCypher = errors.New("no encryption key cookie")
-	ErrInvalidCypher = errors.New("invalid encryption key cookie")
-	ErrManyAttempts  = errors.New("too many attempts; try again later")
+	ErrPageProblem    = errors.New("problem loading page")
+	ErrMissingCypher  = errors.New("no encryption key cookie")
+	ErrInvalidCypher  = errors.New("invalid encryption key cookie")
+	ErrManyAttempts   = errors.New("too many attempts; try again later")
+	ErrPassphraseLeak = errors.New("passphrase in a known data breach")
 )
 
 func login(log *ulog.Log, w http.ResponseWriter, r *http.Request) error {

@@ -20,6 +20,7 @@ import (
 	"cattlecloud.net/onlylogins/agent/web/pages"
 	"cattlecloud.net/onlylogins/database"
 	"cattlecloud.net/onlylogins/pkg/format"
+	"cattlecloud.net/onlylogins/pkg/pwned"
 	"cattlecloud.net/onlylogins/pkg/sessions/cookies"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"github.com/VictoriaMetrics/metrics"
@@ -33,6 +34,7 @@ type passphraseHTTP struct {
 	html    *template.Template
 	metrics *metrics.Set
 	limiter *ratelimit.Limiter
+	pwned   pwned.Checker
 }
 
 func (h *passphraseHTTP) Path() string {
@@ -105,6 +107,11 @@ func (h *passphraseHTTP) post(ctx scope.C, w http.ResponseWriter, r *http.Reques
 
 	if err := request.Validate(); err != nil {
 		return problem(w, err)
+	}
+
+	// reject passphrases known to have appeared in a data breach
+	if h.pwned.Check(request.Passphrase) {
+		return problem(w, ErrPassphraseLeak)
 	}
 
 	if err := h.store.Users().ChangePassphrase(ctx, session.Identity(), request); err != nil {
