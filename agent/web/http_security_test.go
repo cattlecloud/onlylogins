@@ -96,6 +96,7 @@ func TestFactorsAdd_ReturnsConfirmation(t *testing.T) {
 	body := w.Body.String()
 	must.StrContains(t, body, "<svg")
 	must.StrContains(t, body, "Manual")
+	must.StrContains(t, body, "security-copy-btn")
 	must.StrContains(t, body, `hx-post="/internal/factors/confirm"`)
 
 	// the enrollment cookie is set

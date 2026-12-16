@@ -2,13 +2,30 @@
 <section class="panel security-confirm" id="security-confirm">
   <h2>Confirm your authenticator</h2>
   <p>
-    Scan this code with your authenticator, then enter the six-digit code it
-    shows to finish enrolling.
+    Scan this code with your authenticator, or enter the manual key below. Then
+    enter the six-digit code it shows to finish enrolling.
   </p>
-  <div class="qr">{{.QR}}</div>
-  <p class="manual-secret">
-    Manual: <code>{{.Secret.Unveil}}</code>
-  </p>
+  <div class="enroll-setup">
+    <div class="qr">{{.QR}}</div>
+    <div class="manual-entry">
+      <div class="manual-head">
+        <span class="manual-label">Manual entry key</span>
+        <button
+          type="button"
+          class="security-copy-btn"
+          title="Copy secret"
+          aria-label="Copy secret">
+          <img src="/ui/images/copy.svg" alt="Copy secret">
+        </button>
+      </div>
+      <div class="manual-secret">
+        <code class="manual-secret-value">{{.Secret.Unveil}}</code>
+      </div>
+      <p class="field-help">
+        Enter this key manually if you cannot scan the QR code.
+      </p>
+    </div>
+  </div>
   <form hx-post="/internal/factors/confirm" hx-swap="none">
     <div class="field">
       <label for="security-code">Code</label>
@@ -23,7 +40,9 @@
         autocomplete="one-time-code"
         required>
     </div>
-    <button type="submit">Confirm</button>
+    <div class="form-actions">
+      <button type="submit">Confirm</button>
+    </div>
   </form>
   <span id="security-error" class="error"></span>
 </section>

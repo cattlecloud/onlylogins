@@ -167,6 +167,17 @@
 }
 
 /* Enrollment confirmation step (swapped in via htmx) */
+.middle.security .security-confirm .enroll-setup {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+  padding: 1rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
 .middle.security .security-confirm .qr {
   display: flex;
   justify-content: flex-start;
@@ -182,6 +193,82 @@
   border-radius: var(--radius-sm);
 }
 
+.middle.security .security-confirm .manual-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.middle.security .security-confirm .manual-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+}
+
+.middle.security .security-confirm .manual-label {
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.middle.security .security-confirm .manual-secret {
+  display: block;
+  min-width: 0;
+}
+
+.middle.security .security-confirm .manual-secret code {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: clamp(0.85rem, 1.5vw + 0.25rem, 1rem);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  scrollbar-width: thin;
+  user-select: all;
+}
+
+.middle.security .security-confirm .security-copy-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.middle.security .security-confirm .security-copy-btn:hover {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
+.middle.security .security-confirm .security-copy-btn img {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+  filter: invert(1);
+}
+
 .middle.security .security-confirm p {
   max-width: 58ch;
   margin: 0;
@@ -189,26 +276,32 @@
   line-height: 1.55;
 }
 
-.middle.security .security-confirm .manual-secret {
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.middle.security .security-confirm .manual-secret code {
-  padding: 0.25rem;
-  color: var(--text);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  overflow-wrap: anywhere;
+.middle.security .security-confirm .manual-entry p {
+  max-width: none;
+  font-size: 0.85rem;
 }
 
 .middle.security .security-confirm form {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.middle.security .security-confirm form .field {
+  max-width: 16rem;
+}
+
+@media (max-width: 680px) {
+  .middle.security .security-confirm .enroll-setup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .middle.security .security-confirm .qr svg {
+    width: 180px;
+    height: 180px;
+  }
 }
 
 @media (max-width: 560px) {
@@ -220,5 +313,19 @@
     flex-direction: column;
     align-items: stretch;
     width: 100%;
+  }
+
+  .middle.security .security-confirm {
+    padding: 1rem;
+  }
+
+  .middle.security .security-confirm .manual-secret code {
+    padding: 0.5rem 0.6rem;
+    font-size: clamp(0.65rem, 2.8vw, 0.95rem);
+    letter-spacing: 0.04em;
+  }
+
+  .middle.security .security-confirm form .field {
+    max-width: none;
   }
 }
