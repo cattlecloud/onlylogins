@@ -194,6 +194,27 @@ func TestLoginVerify_GET_WithoutPendingRedirects(t *testing.T) {
 	must.Eq(t, "/login", w.Header().Get("Location"))
 }
 
+func TestLoginVerify_GET_FocusesCode(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	pstore := tokens.New[users.PendingLogin](time.Minute)
+	token := pstore.Put(users.PendingLogin{ID: 1, Username: "alice"})
+
+	h := &loginVerifyHTTP{
+		loggingIn: newLoginShared(store, pstore),
+		html:      ui.Load("login_verify.html"),
+	}
+
+	r := requestGet(t, "/login/verify", &http.Cookie{Name: cookies.Pending, Value: token.Unveil()})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+
+	must.Eq(t, http.StatusOK, w.Code)
+	must.StrContains(t, w.Body.String(), `id="code"`)
+	must.StrContains(t, w.Body.String(), "autofocus")
+}
+
 func TestLoginVerify_Success(t *testing.T) {
 	t.Parallel()
 
