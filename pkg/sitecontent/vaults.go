@@ -210,9 +210,10 @@ func (r *AcceptInvitationRequest) Validate() error {
 
 // VaultMember describes a member of a vault.
 type VaultMember struct {
-	Username string
-	Email    string
-	Role     records.VaultRolesEnum
+	Username  string
+	Email     string
+	Role      records.VaultRolesEnum
+	TwoFactor bool
 }
 
 // VaultInvitation describes a pending invitation to a vault.

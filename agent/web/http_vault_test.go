@@ -6,6 +6,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/emails/messages"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
+	"cattlecloud.net/onlylogins/pkg/totp"
 	"cattlecloud.net/onlylogins/pkg/users"
 	"cattlecloud.net/onlylogins/ui"
 	"github.com/VictoriaMetrics/metrics"
@@ -97,6 +99,73 @@ func TestVault_Get_Owner(t *testing.T) {
 	must.StrContains(t, body, `class="danger-zone"`)
 	must.StrContains(t, body, `hx-delete="/vaults/`+string(uid)+`"`)
 	must.StrContains(t, body, "Delete vault")
+}
+
+func TestVault_Get_TwoFactorStatus(t *testing.T) {
+	t.Parallel()
+
+	store := mockdb.Open(t)
+	cypher := mocks.NewTestCypher()
+	uid := createVault(t, store, cypher)
+
+	ctx, cancel := scope.TTL(testwait)
+	defer cancel()
+
+	// add bob to the vault and enroll him in 2FA; the owner has no factor
+	bobID := newNotifiableUser(t, store, "bob")
+	wrapped, werr := encrypt.Wrap(encrypt.Key(), cypher.Cypher())
+	must.NoError(t, werr)
+	must.NoError(t, store.Vaults().Invite(ctx, &sitecontent.InviteMemberRequest{
+		Vault:      uid,
+		Inviter:    mocks.Nobody,
+		Invitee:    bobID,
+		Role:       records.VaultRoleMember,
+		WrappedKey: wrapped,
+	}))
+	invitations, ierr := store.Vaults().Invitations(ctx, bobID)
+	must.NoError(t, ierr)
+	must.Len(t, 1, invitations)
+	must.NoError(t, store.Vaults().Accept(ctx, &sitecontent.AcceptInvitationRequest{
+		Invitation: invitations[0].ID,
+		Invitee:    bobID,
+		WrappedKey: wrapped,
+	}))
+	must.NoError(t, store.Factors(cypher.Cypher()).Add(ctx, bobID, "phone", totp.Secret()))
+
+	handler := newVaultHandler(t, store, cypher.Cypher())
+	scache := mocks.NewSessions()
+	ss := session(handler, scache)
+
+	routes := mux.NewRouter()
+	routes.Handle("/vaults/{vault}", ss).Methods(http.MethodGet)
+
+	getBody := func(cookie *http.Cookie) string {
+		t.Helper()
+		request := requestGet(t, "/vaults/"+string(uid), cookie)
+		w := httptest.NewRecorder()
+		routes.ServeHTTP(w, request)
+		must.Eq(t, http.StatusOK, w.Code)
+		return w.Body.String()
+	}
+	memberRow := func(body, username string) string {
+		t.Helper()
+		start := strings.Index(body, `<span class="member-name">`+username+`</span>`)
+		must.Positive(t, start)
+		end := strings.Index(body[start:], "</li>")
+		must.Positive(t, end)
+		return body[start : start+end]
+	}
+
+	ownerBody := getBody(ss.Sessions.Create(mocks.Nobody, 1*time.Minute))
+	ownerRow := memberRow(ownerBody, "_nobody")
+	must.StrContains(t, ownerRow, `class="member-2fa is-disabled">No 2FA</span>`)
+	bobRow := memberRow(ownerBody, "bob")
+	must.StrContains(t, bobRow, `class="member-2fa is-enabled">2FA enabled</span>`)
+
+	// non-owner members see the same indicators
+	memberBody := getBody(ss.Sessions.Create(bobID, 1*time.Minute))
+	must.StrContains(t, memberRow(memberBody, "_nobody"), "No 2FA")
+	must.StrContains(t, memberRow(memberBody, "bob"), "2FA enabled")
 }
 
 func TestVault_Delete_HappyPath(t *testing.T) {
