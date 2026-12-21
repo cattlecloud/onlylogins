@@ -12,6 +12,7 @@ import (
 	"cattlecloud.net/onlylogins/pkg/codes"
 	"cattlecloud.net/onlylogins/pkg/encrypt"
 	"cattlecloud.net/onlylogins/pkg/sitecontent"
+	"cattlecloud.net/onlylogins/pkg/totp"
 	"github.com/shoenig/go-conceal"
 	"github.com/shoenig/test/must"
 )
@@ -174,6 +175,90 @@ func TestVaults_RemoveMember(t *testing.T) {
 	must.Len(t, 1, members)
 	must.Eq(t, "owner", members[0].Username)
 	must.Eq(t, "owner@example.com", members[0].Email)
+}
+
+func TestVaults_MembersTwoFactor(t *testing.T) {
+	t.Parallel()
+
+	db, ctx := openTestDB(t)
+	server := mocks.NewTestCypher()
+	v := db.Vaults()
+
+	owner, ownerKey := insertPassphraseUser(t, ctx, db, "owner", "owner-passphrase-123")
+	member, memberKey := insertPassphraseUser(t, ctx, db, "member", "member-passphrase-123")
+	ownerCypher := encrypt.New(ownerKey)
+	memberCypher := encrypt.New(memberKey)
+
+	vk := encrypt.Key()
+	ownerWrapped, werr := encrypt.Wrap(vk, ownerCypher)
+	must.NoError(t, werr)
+	uid := records.VaultsUnique(codes.New())
+	must.NoError(t, v.Create(ctx, &sitecontent.CreateVaultRequest{
+		UID:        uid,
+		Label:      "Family",
+		Owner:      owner,
+		WrappedKey: ownerWrapped,
+	}))
+
+	serverWrapped, werr := encrypt.Wrap(vk, server.Cypher())
+	must.NoError(t, werr)
+	must.NoError(t, v.Invite(ctx, &sitecontent.InviteMemberRequest{
+		Vault:      uid,
+		Inviter:    owner,
+		Invitee:    member,
+		Role:       records.VaultRoleMember,
+		WrappedKey: serverWrapped,
+	}))
+	invitations, ierr := v.Invitations(ctx, member)
+	must.NoError(t, ierr)
+	must.Len(t, 1, invitations)
+	acceptedVK, aerr := encrypt.Unwrap(invitations[0].WrappedKey, server.Cypher())
+	must.NoError(t, aerr)
+	memberWrapped, werr := encrypt.Wrap(acceptedVK, memberCypher)
+	must.NoError(t, werr)
+	must.NoError(t, v.Accept(ctx, &sitecontent.AcceptInvitationRequest{
+		Invitation: invitations[0].ID,
+		Invitee:    member,
+		WrappedKey: memberWrapped,
+	}))
+
+	byName := func() map[string]*sitecontent.VaultMember {
+		t.Helper()
+		members, merr := v.Members(ctx, owner, uid)
+		must.NoError(t, merr)
+		must.Len(t, 2, members)
+		out := make(map[string]*sitecontent.VaultMember, len(members))
+		for _, m := range members {
+			out[m.Username] = m
+		}
+		return out
+	}
+
+	// neither member has enrolled a factor yet
+	members := byName()
+	must.False(t, members["owner"].TwoFactor)
+	must.False(t, members["member"].TwoFactor)
+
+	// enrolling multiple factors still yields one row and reports enabled
+	factors := db.Factors(server.Cypher())
+	must.NoError(t, factors.Add(ctx, member, "phone", totp.Secret()))
+	must.NoError(t, factors.Add(ctx, member, "tablet", totp.Secret()))
+	members = byName()
+	must.False(t, members["owner"].TwoFactor)
+	must.True(t, members["member"].TwoFactor)
+
+	// removing one factor leaves the indicator enabled
+	list, lerr := factors.List(ctx, member)
+	must.NoError(t, lerr)
+	must.Len(t, 2, list)
+	must.NoError(t, factors.Remove(ctx, member, list[0].ID))
+	members = byName()
+	must.True(t, members["member"].TwoFactor)
+
+	// removing the last factor turns the indicator off
+	must.NoError(t, factors.Remove(ctx, member, list[1].ID))
+	members = byName()
+	must.False(t, members["member"].TwoFactor)
 }
 
 func TestVaults_InviteSelf(t *testing.T) {

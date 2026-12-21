@@ -96,7 +96,14 @@
     <ul class="members-list">
       {{range .Section.Members}}
       <li>
-        <span class="member-name">{{.Username}}</span>
+        <span class="member-identity">
+          <span class="member-name">{{.Username}}</span>
+          {{if .TwoFactor}}
+          <span class="member-2fa is-enabled">2FA enabled</span>
+          {{else}}
+          <span class="member-2fa is-disabled">No 2FA</span>
+          {{end}}
+        </span>
         <span class="member-email">{{.Email}}</span>
         <span class="member-role">{{if eq .Role 1}}owner{{else}}member{{end}}</span>
         {{if and $.Section.IsOwner (ne .Username $.Section.Self)}}
